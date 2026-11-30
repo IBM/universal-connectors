@@ -1,3 +1,7 @@
+## 1.0.6
+
+- Made the session ID unique per Cloud SQL instance, so one profile can monitor many PostgreSQL instances without their sessions being merged.
+
 ## 1.0.5
 
 - Added new parse message to avoid ruby hash convert issue

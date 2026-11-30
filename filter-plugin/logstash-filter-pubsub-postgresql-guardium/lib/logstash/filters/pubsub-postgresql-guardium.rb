@@ -164,6 +164,14 @@ class LogStash::Filters::PubsubPostgresqlGuardium < LogStash::Filters::Base
 
       matched = true
 
+      # A backend PID is only unique within one Cloud SQL instance. Prefix it with
+      # database_id (project:instance) so that sessions from different instances
+      # sharing one profile never collapse into the same Guardium session.
+      session_id = event.get('[GuardRecord][sessionId]').to_s
+      unless session_id.empty? || database_id.to_s.empty?
+        event.set('[GuardRecord][sessionId]', "#{database_id}:#{session_id}")
+      end
+
       @logger.debug('Setting GuardRecord')
 
       event.set('[GuardRecord][time][minOffsetFromGMT]', 0)
