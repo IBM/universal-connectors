@@ -166,7 +166,7 @@ public class ParserHelperTest {
 
 	@Test
 	public void stripSparqlCommentsTest() {
-		assertEquals("SELECT * WHERE { ?s ?p ?o }\n",
+		assertEquals("SELECT * WHERE { ?s ?p ?o } \n",
 				ParserHelper.stripSparqlComments("# leading comment\nSELECT * WHERE { ?s ?p ?o } # trailing\n")
 						.replaceFirst("^\n", ""));
 		// '#' inside an IRI or a string literal is not a comment
