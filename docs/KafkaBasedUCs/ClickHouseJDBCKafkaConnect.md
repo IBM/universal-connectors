@@ -32,6 +32,7 @@ The plug-in runs two queries over JDBC (Kafka Connect JDBC 2.0 Multi Query):
   always reported, also for that user.
 * A failed login is recorded in `system.session_log` only. It has no database, so the database name is `N.A.`.
 * When collecting from `system.query_log`, the plug-in cannot capture inserted row values for `INSERT ... VALUES` statements because ClickHouse does not retain those values in the query log.
+* Queries rejected on the client side (such as local syntax errors caught by clickhouse-client) never reach the server, are not logged in system.query_log, and are therefore not reported to Guardium.
 
 ### Before you begin
 
