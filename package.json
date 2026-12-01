@@ -40,6 +40,8 @@
     },
     "url-loader": {
       "schema-utils": "4.3.3"
-    }
+    },
+    "websocket-driver": "0.8.3",
+    "websocket-extensions": "0.3.0"
   }
 }
