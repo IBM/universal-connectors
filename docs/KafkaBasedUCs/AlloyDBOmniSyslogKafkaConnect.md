@@ -183,6 +183,8 @@ To forward the PostgreSQL audit logs to Guardium through Kafka, you need to conf
    global(workDirectory="/tmp/rsyslog")
    module(load="imfile")
 
+   global(maxMessageSize="64k")
+
    template(name="RFC5424JsonTemplate" type="string"
             string="<133>1 %timegenerated:::date-rfc3339% %hostname% alloydb - - - %msg%\n")
 
@@ -221,7 +223,19 @@ To forward the PostgreSQL audit logs to Guardium through Kafka, you need to conf
          Tag="alloydb"
          addMetadata="off"
          ruleset="alloydb_ruleset"
-         reopenOnTruncate="on")
+         reopenOnTruncate="on"
+         readMode="2"
+         readTimeout="2")
+   
+   # if you want pgaudit log input add the following part too
+   input(type="imfile"
+      File="/var/log/postgresql/postgresql.json.audit*"
+      Tag="alloydb-audit"
+      addMetadata="off"
+      ruleset="alloydb_csv_ruleset"
+      reopenOnTruncate="on"
+      readMode="2"
+      readTimeout="2")
    EOF
    ```
 
