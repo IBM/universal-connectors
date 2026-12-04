@@ -13,3 +13,4 @@ The Guardium universal connector enables Guardium Data Protection to get data fr
 3. The connection initialization can take few minutes. To monitor the current status of connection and the latest traffic, click [here](/docs/Guardium%20Data%20Protection/monitoring_GDP.md).
 4. See our FAQs for Guardium Data Protection [here](/docs/Guardium%20Data%20Protection/faqs_troubleshooting_gdp.md).
 5. Read about our troubleshooting tool available for 12.0 and above [here](/docs/Guardium%20Data%20Protection/troubleshooting_tool.md).
+6. If a proxy inspects your SSL/TLS traffic, see how to [trust the proxy CA in UC 1.0](/docs/Guardium%20Data%20Protection/custom_ca_certs_legacy_uc_gdp.md).
