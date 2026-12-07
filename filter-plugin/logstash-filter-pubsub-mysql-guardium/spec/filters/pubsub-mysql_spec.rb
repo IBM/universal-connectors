@@ -5,72 +5,101 @@
 
 require_relative '../spec_helper'
 require 'logstash/filters/pubsub-mysql-guardium'
+require 'json'
 
 describe LogStash::Filters::PubsubMysql do
-  describe 'Basic setup' do
-    let(:config) do <<-CONFIG
-      filter {
-        pubsub-mysql-guardium {
-          cloudsqlproxy_enabled => false
-        }
+  let(:plugin) { described_class.new({}) }
+
+  before(:each) { plugin.register }
+
+  def resource_for(database_id)
+    {
+      "type" => "cloudsql_database",
+      "labels" => {
+        "database_id" => database_id,
+        "project_id" => "my-project",
+        "region" => "us-central1"
       }
-    CONFIG
-    end
-    event_str = '{"data":{"construct":null,"originalSqlCommand":"UPDATE testy.shop SET price=0.00 WHERE article=1"},
-                                  "appUserName":"cloudSQL_service","sessionId":"12479","time":{"minOffsetFromGMT":0,
-                                  "minDst":0,"timestamp":1643398168000},"dbName":"my-gcp-project:mysql-test",
-                                  "sessionLocator":{"clientIp":"34.141.130.33","serverPort":"0","clientPort":0,
-                                  "serverIp":"0.0.0.0","clientIpv6":null,"serverIpv6":null,"isIpv6":false},"exception"
-                                  :null,"accessor":{"commProtocol":"","clientHostName":"","sourceProgram":"Google Cloud Platform",
-                                  "clientMac":"","clientOs":"","language":"MYSQL","dbUser":"root","dataType":"TEXT",
-                                  "serverDescription":"","serverHostName":"us-central:my-gcp-project:mysql-test",
-                                  "serviceName":"cloudsql_database","dbProtocol":"MYSQL","osUser":"",
-                                   "dbProtocolVersion":"","serverOS":"","serverType":"MySQL"}}'
-    event1 = LogStash::Event.new(event_str)
-    plugin = described_class.new(:config)
-    plugin.register
-    plugin.filter(event_str)
-    result = event_str.get('GuardRecord')
-    expect(result).to eq(event_str)
+    }
   end
 
-  describe 'Validate config var' do
-    let(:config) do <<-CONFIG
-      filter {
-        pubsub-mysql-guardium {}
-      }
-    CONFIG
+  def data_access_event(database_id, thread_id)
+    LogStash::Event.new(
+      "message" => {
+        "logName" => "projects/my-project/logs/cloudaudit.googleapis.com%2Fdata_access",
+        "resource" => resource_for(database_id),
+        "protoPayload" => {
+          "serviceName" => "cloudsql.googleapis.com",
+          "request" => {
+            "objects" => [{ "db" => "testdb" }],
+            "auditId" => "user123",
+            "query" => "SELECT 1",
+            "ip" => "192.168.1.100",
+            "threadId" => thread_id,
+            "user" => "dbuser",
+            "status" => "successful"
+          }
+        },
+        "timestamp" => "2023-07-15T12:49:36.123456Z"
+      }.to_json
+    )
+  end
+
+  def error_log_event(database_id, thread_id)
+    LogStash::Event.new(
+      "message" => {
+        "logName" => "projects/my-project/logs/cloudsql.googleapis.com%2Fmysql.err",
+        "resource" => resource_for(database_id),
+        "textPayload" => "2023-07-15T12:50:36.123456Z #{thread_id} [Warning] [MY-010055] [Server] " \
+                         "Access denied for user 'baduser'@'192.168.1.100' (using password: YES)",
+        "timestamp" => "2023-07-15T12:50:36.123456Z"
+      }.to_json
+    )
+  end
+
+  def guard_record(event)
+    plugin.filter(event)
+    expect(event.cancelled?).to be(false)
+    JSON.parse(event.get("GuardRecord"))
+  end
+
+  describe "data_access records" do
+    it "prefixes the session ID with the instance's database_id" do
+      record = guard_record(data_access_event("my-project:instance-a", "5237"))
+
+      expect(record["sessionId"]).to start_with("my-project:instance-a:5237")
+      expect(record["accessor"]["serverHostName"]).to eq("us-central1:my-project:instance-a")
+      expect(record["data"]["originalSqlCommand"]).to eq("SELECT 1")
     end
-    sample("cloudsqlproxy_enabled") do
-      expect(subject).to include("cloudsqlproxy_enabled")
-      expect(subject.get('cloudsqlproxy_enabled')).to eq(false)
+
+    it "gives the same thread ID on different instances different session IDs" do
+      a = guard_record(data_access_event("my-project:instance-a", "5237"))
+      b = guard_record(data_access_event("my-project:instance-b", "5237"))
+
+      expect(a["sessionId"]).not_to eq(b["sessionId"])
+    end
+
+    it "keeps the same session ID for the same thread on the same instance" do
+      a = guard_record(data_access_event("my-project:instance-a", "5237"))
+      b = guard_record(data_access_event("my-project:instance-a", "5237"))
+
+      expect(a["sessionId"]).to eq(b["sessionId"])
     end
   end
 
-  describe 'Cloud sql proxy dbeaver setup' do
-    let(:config) do <<-CONFIG
-      filter {
-        pubsub-mysql-guardium {
-          cloudsqlproxy_enabled => true
-        }
-      }
-    CONFIG
+  describe "mysql.err records" do
+    it "prefixes the session ID with the instance's database_id" do
+      record = guard_record(error_log_event("my-project:instance-a", "5237"))
+
+      expect(record["sessionId"]).to eq("my-project:instance-a:5237")
+      expect(record["exception"]["exceptionTypeId"]).to eq("LOGIN_FAILED")
     end
-    event_str = '{"data":{"construct":null,"originalSqlCommand":"select * from testy.shop where price>4"},
-                                  "appUserName":"cloudSQL_service","sessionId":"12479","time":{"minOffsetFromGMT":0,
-                                  "minDst":0,"timestamp":1634318623},"dbName":"my-gcp-project:mysql-test",
-                                  "sessionLocator":{"clientIp":"147.236.146.233","serverPort":"0","clientPort":0,
-                                  "serverIp":"0.0.0.0","clientIpv6":null,"serverIpv6":null,"isIpv6":false},"exception"
-                                  :null,"accessor":{"commProtocol":"","clientHostName":"","sourceProgram":"DBeaver",
-                                  "clientMac":"","clientOs":"","language":"MYSQL","dbUser":"root","dataType":"TEXT",
-                                  "serverDescription":"","serverHostName":"us-central:my-gcp-project:mysql-test",
-                                  "serviceName":"cloudsql_database","dbProtocol":"MYSQL","osUser":"",
-                                   "dbProtocolVersion":"","serverOS":"","serverType":"MySQL"}}'
-    event1 = LogStash::Event.new(event_str)
-    plugin = described_class.new(:config)
-    plugin.register
-    plugin.filter(event_str)
-    result = event_str.get('GuardRecord')
-    expect(result).to eq(event_str)
+
+    it "gives the same thread ID on different instances different session IDs" do
+      a = guard_record(error_log_event("my-project:instance-a", "5237"))
+      b = guard_record(error_log_event("my-project:instance-b", "5237"))
+
+      expect(a["sessionId"]).not_to eq(b["sessionId"])
+    end
   end
 end
