@@ -127,6 +127,11 @@ class LogStash::Filters::PubsubMysql < LogStash::Filters::Base
 
         matched = true
 
+        session_id = event.get('[GuardRecord][sessionId]').to_s
+        unless session_id.empty? || database_id.to_s.empty?
+          event.set('[GuardRecord][sessionId]', "#{database_id}:#{session_id}")
+        end
+
         event.set('[GuardRecord][time][timstamp]', ts_epoch_u)
         event.set('[GuardRecord][time][minOffsetFromGMT]', 0)
         event.set('[GuardRecord][time][minDst]', 0)

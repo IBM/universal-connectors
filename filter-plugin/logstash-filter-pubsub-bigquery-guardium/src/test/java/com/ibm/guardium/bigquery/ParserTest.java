@@ -6,6 +6,7 @@ package com.ibm.guardium.bigquery;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
 import java.io.File;
 import java.io.FileWriter;
@@ -1100,4 +1101,33 @@ public class ParserTest {
 
 	}
 
+	private static Record parseQueryLog(String projectId, String datasetId) {
+		String log = "{\"protoPayload\":{\"serviceName\":\"bigquery.googleapis.com\","
+				+ "\"authenticationInfo\":{\"principalEmail\":\"user@example.com\"},"
+				+ "\"requestMetadata\":{\"callerIp\":\"10.0.0.1\"},"
+				+ "\"metadata\":{\"jobInsertion\":{\"job\":{\"jobConfig\":{\"queryConfig\":{"
+				+ "\"query\":\"SELECT * FROM " + datasetId + ".orders\"}}}}}},"
+				+ "\"resource\":{\"labels\":{\"project_id\":\"" + projectId + "\"}},"
+				+ "\"timestamp\":\"2023-10-31T10:00:00Z\"}";
+		return Parser.parseRecord(JsonParser.parseString(log).getAsJsonObject());
+	}
+
+	@Test
+	public void testSameDatasetInDifferentProjectsGivesDifferentSessions() {
+		Record projectA = parseQueryLog("proj-a", "analytics");
+		Record projectB = parseQueryLog("proj-b", "analytics");
+
+		assertEquals("proj-a:analytics", projectA.getDbName());
+		assertEquals("proj-b:analytics", projectB.getDbName());
+		assertNotEquals(projectA.getAccessor().getServerHostName(), projectB.getAccessor().getServerHostName());
+		assertNotEquals(projectA.getSessionId(), projectB.getSessionId());
+	}
+
+	@Test
+	public void testSameDatasetInSameProjectKeepsSameSession() {
+		Record first = parseQueryLog("proj-a", "analytics");
+		Record second = parseQueryLog("proj-a", "analytics");
+
+		assertEquals(first.getSessionId(), second.getSessionId());
+	}
 }

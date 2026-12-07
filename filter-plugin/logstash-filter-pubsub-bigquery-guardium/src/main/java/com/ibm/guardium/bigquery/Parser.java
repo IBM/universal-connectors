@@ -134,7 +134,7 @@ public class Parser {
 		record.setSessionLocator(parserSesstionLocator(inputJson, protoPayload));
 		record.setTime(parseTime(getFieldValueByKey(inputJson, ApplicationConstants.TIMESTAMP)));
 		record.setSessionId(getSessionHash(record.getSessionLocator().getClientIp(),
-				record.getSessionLocator().getClientPort(), record.getAppUserName(), databaseName));
+				record.getSessionLocator().getClientPort(), record.getAppUserName(), record.getDbName()));
 
 
 		return record;
