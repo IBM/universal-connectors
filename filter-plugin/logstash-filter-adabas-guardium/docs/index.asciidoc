@@ -1,6 +1,5 @@
-:plugin: example
+:plugin: adabas_guardium_filter
 :type: filter
-// Update header with plugin name
 
 ///////////////////////////////////////////
 START - GENERATED VARIABLES, DO NOT EDIT!
@@ -21,11 +20,167 @@ include::{include_path}/plugin_header.asciidoc[]
 
 ==== Description
 
-Add plugin description here
+Maps the audit data of the Adabas Auditing Server (AUD) to Guardium records.
 
-// Format anchors and links to support generated ids for versioning
-// Sample anchor: [id="plugins-{type}s-{plugin}-setting_name"]
-// Sample link: <<plugins-{type}s-{plugin}-setting_name>>
+The input plugin `adabas_auditing_input` receives the AUD messages from an EntireX Broker service, parses them
+and passes every audited command as one event, with its sections (`source`, `general`, `request`, `client`,
+`clientLuw`, `buffers`, `data`, `before`, `fileFields`) in the field given by `source`. The filter removes that
+field and sets the Guardium record as JSON in the field `GuardRecord` and the name of the source field in
+`type`. Events without the field given by `source` are passed on unchanged.
+
+The filter keeps no state, so the pipeline can run with any number of workers.
+
+[id="plugins-{type}s-{plugin}-requirements"]
+===== Requirements
+
+The plugin is compiled for *Java 21* (class file version 65), like the input plugin `adabas_auditing_input`,
+which runs in the same Logstash.
+
+[cols="<,<",options="header",]
+|=======================================================================
+|Component |Minimum version
+|JDK used for the build |Java 21
+|JVM that runs Logstash |Java 21
+|Logstash |9.x (bundles JDK 21)
+|Guardium Data Protection |12.2.3, or 12.x with patch 5008 (Logstash 9.3.3)
+|=======================================================================
+
+The plugin does *not* run on Logstash 8.x or on Guardium Data Protection versions before 12.2.3 without patch
+5008: those run Logstash on an older JVM, and loading the plugin fails with `UnsupportedClassVersionError`. If
+Logstash is started with a JVM other than its bundled JDK (`LS_JAVA_HOME`), that JVM must be Java 21 or later.
+
+[id="plugins-{type}s-{plugin}-example"]
+===== Configuration example
+
+This configuration reads the audit data from the Adabas Auditing Server with the input plugin
+`adabas_auditing_input`, maps it to Guardium records and writes the events to `stdout`. The parameters of the
+input plugin are described in its own documentation.
+
+[source,ruby]
+----
+input {
+  adabas_auditing_input {
+    brokerClass => "class"
+    brokerServer => "server"
+    brokerService => "service"
+    host => "host"
+    port => 3000
+    token => "token"
+    user => "user"
+  }
+}
+filter {
+  adabas_guardium_filter {
+  }
+}
+output {
+  stdout {
+    codec => rubydebug
+  }
+}
+----
+
+[id="plugins-{type}s-{plugin}-tags"]
+===== Event tags
+
+Events of the input that are no audited command are passed on unchanged, with a tag:
+
+[cols="<,<",options="header",]
+|=======================================================================
+|Tag |Event
+|`_adabasguardium_skip_not_command` |Status element of the Event Replicator, or a record that is no AUD record
+(e.g. data of a replicated file)
+|`_adabasguardium_record_not_parsed` |Audit record the input could not parse (e.g. no GFFT)
+|`_adabasguardium_parse_error` |Broker message the input could not parse
+|`_adabasguardium_mapping_error` |Audited command the filter could not map to a Guardium record; the error is
+in the Logstash log
+|=======================================================================
+
+*Sensitive data:* the tagged events are passed on unchanged and hold the audit data as the input passed it,
+including the values of the fields of the audited records, which may be personal data: the record of a replicated
+file (`_adabasguardium_skip_not_command`), the whole command with its data and before image
+(`_adabasguardium_record_not_parsed`, `_adabasguardium_mapping_error`) or the whole Broker message, Base64 encoded
+(`_adabasguardium_parse_error`). Only a mapped command loses these values. Drop the tagged events where they are
+not needed, e.g. `if [tags] { drop { } }` after the filter, or write them only where their access is restricted as
+for the audited database.
+
+[id="plugins-{type}s-{plugin}-mapping"]
+===== Mapping to the Guardium record
+
+The fields of an audited command are named `<section>.<long name>`, as the input plugin passes them. Where a
+row lists several fields, the first one with a value is taken. A field without value is empty in the record; of
+a field with several values (MU or PE field, passed as a list), the first value that is not empty is taken. A
+number that is missing, no number or no whole number (like `1.5`) is 0, whether it is passed as number or as text.
+
+[cols="<,<",options="header",]
+|=======================================================================
+|Guardium record |Audited command
+|`dbName` |`source.databaseId`, `request.DBID` (empty if both are 0)
+|`sessionId` |`request.CMDID`
+|`appUserName` |`client.TPUSERID`
+|`time` |`general.TIMESTAMP`, `source.commitTime` (ISO time; UTC without zone, else in its zone or offset; the
+current time if neither is valid)
+|`accessor.dbUser` |`client.NATUID`, `client.SECUID`, `clientLuw.USERID`
+|`accessor.osUser` |`clientLuw.USERID`
+|`accessor.serverHostName` |`client.LPARNAME`
+|`accessor.sourceProgram` |`client.NATPROG`, `clientLuw.PROGRAM-NAME`
+|`accessor.clientHostName` |`clientLuw.HOST-NAME`, `clientLuw.MACHINE-NAME`
+|`accessor.clientOs` |`clientLuw.OPERATING-SYSTEM-NAME`
+|`accessor.serviceName` |`source.sender`
+|`accessor.dbProtocol` |`Adabas native audit`
+|`accessor.serverType` |`Adabas`
+|`accessor.language`, `accessor.dataType` |`FREE_TEXT`, `CONSTRUCT`: Guardium does not parse the command
+|sentence `verb` |`request.CMDCODE`, `general.COMMAND-TYPE`, else `UNKNOWN`
+|sentence object (`FILE`) |`source.fileName`
+|sentence `fields` |Fields of `buffers.FORMATBUFFER`, with their long names from `fileFields`
+|`exception` |Only if `request.RSPCODE` is not 0, see below
+|=======================================================================
+
+The fields of the format buffer are listed in their order and once each; lengths, formats, literals and edit
+masks are left out. The format buffer ends at its first period outside of a literal (a period between two
+digits, as in the length `7.2`, does not end it); what follows it is not read. Of a field range like `AA-AC`
+only the first and the last field are listed, as the order of the fields of the file is not passed on. The
+values of the fields (`data`, `before`) are not mapped.
+
+A command with a response code other than 0 has an exception of type `SQL_ERROR` with the description
+`Response Code <RSPCODE>(<RSPSUBCODE>) received.` and the verb of the sentence (the command code, else the
+command type, else `UNKNOWN`), with the ISN if there is one, as SQL string, e.g. `L1 with ISN 1`.
+
+Example of a record (fields without value left out):
+
+[source,json]
+----
+{
+  "sessionId": "01000101",
+  "dbName": "17010",
+  "appUserName": "TPUSER",
+  "time": { "timstamp": 1794479258523, "minOffsetFromGMT": 0, "minDst": 0 },
+  "accessor": {
+    "dbUser": "NATUSER",
+    "serverHostName": "LPAR1",
+    "sourceProgram": "NATPROG1",
+    "clientHostName": "host1",
+    "clientOs": "Linux",
+    "osUser": "luwuser",
+    "serviceName": "AUDIT",
+    "dbProtocol": "Adabas native audit",
+    "serverType": "Adabas",
+    "language": "FREE_TEXT",
+    "dataType": "CONSTRUCT"
+  },
+  "data": {
+    "construct": {
+      "sentences": [
+        {
+          "verb": "L3",
+          "objects": [ { "name": "EMPL", "type": "FILE" } ],
+          "fields": [ "PERSONNEL-ID", "NAME" ]
+        }
+      ]
+    }
+  }
+}
+----
 
 [id="plugins-{type}s-{plugin}-options"]
 ==== Example Filter Configuration Options
@@ -33,55 +188,18 @@ Add plugin description here
 [cols="<,<,<",options="header",]
 |=======================================================================
 |Setting |Input type|Required
-| <<plugins-{type}s-{plugin}-a_setting_name>> |<<boolean,boolean>>|No
-| <<plugins-{type}s-{plugin}-another_setting_name>> |<<hash,hash>>|No
-| <<plugins-{type}s-{plugin}-setting_name_3>> |<<string,string>>|No
-| <<plugins-{type}s-{plugin}-setting_name_4>> |<<number,number>>|No
-| <<plugins-{type}s-{plugin}-setting_name_5>> |<<array,array>>|No
+| <<plugins-{type}s-{plugin}-source>> |<<string,string>>|No
 |=======================================================================
 
-[id="plugins-{type}s-{plugin}-a_setting_name"]
-===== `a_setting_name` 
-
-  * Value type is <<boolean,boolean>>
-  * Default value is `true`
-
-Add description here
-
-[id="plugins-{type}s-{plugin}-another_setting_name"]
-===== `another_setting_name` 
-
-  * Value type is <<hash,hash>>
-  * Default value is `{}`
-
-Add description here
-
-[id="plugins-{type}s-{plugin}-setting_name_3"]
-===== `setting_name_3` 
+[id="plugins-{type}s-{plugin}-source"]
+===== `source`
 
   * Value type is <<string,string>>
-  * Default value is `{}`
+  * Default value is `"adabas-auditing"`
 
-Add description here
-
-[id="plugins-{type}s-{plugin}-setting_name_4"]
-===== `setting_name_4` 
-
-  * Value type is <<number,number>>
-  * Default value is `0`
-
-Add description here
-
-[id="plugins-{type}s-{plugin}-setting_name_5"]
-===== `setting_name_5` 
-
-  * Value type is <<array,array>>
-  * Default value is {}
-
-Add description here
-
-// The full list of Value Types is here: 
-// https://www.elastic.co/guide/en/logstash/current/configuration-file-structure.html
+Field of the event with the audited command from the input plugin `adabas_auditing_input`. The filter
+removes it from an event it maps and sets the name of the field in `type`. The default is the field in which
+the input plugin passes the command, so the filter needs no settings.
 
 [id="plugins-{type}s-{plugin}-common-options"]
 include::{include_path}/{type}.asciidoc[]
