@@ -128,7 +128,7 @@ public class BigQueryGuardiumFilterTest {
 		final JsonObject BigqueryJson = JsonParser.parseString(gcpString2).getAsJsonObject();
 		Record sqlquery = Parser.parseRecord(BigqueryJson);
 		assertEquals("my-gcp-project:big_Query_Data_Set", sqlquery.getDbName());
-		assertEquals("144348902", sqlquery.getSessionId());
+		assertEquals("-178801171", sqlquery.getSessionId());
 		assertEquals("create table", sqlquery.getData().getConstruct().sentences.get(0).getVerb());
 		assertEquals("person", sqlquery.getData().getConstruct().sentences.get(0).getObjects().get(0).getName());
 		assertEquals("collection", sqlquery.getData().getConstruct().sentences.get(0).getObjects().get(0).getType());
@@ -241,7 +241,7 @@ public class BigQueryGuardiumFilterTest {
 		Record sqlquery = Parser.parseRecord(BigqueryJson);
 		assertEquals("my-gcp-project:BigQueryE2E", sqlquery.getDbName());
 		assertEquals("user@test.com", sqlquery.getAppUserName());
-		assertEquals("-1198440991", sqlquery.getSessionId());
+		assertEquals("1245224558", sqlquery.getSessionId());
 		assertEquals("select", sqlquery.getData().getConstruct().sentences.get(0).getVerb());
 		assertEquals("collection", sqlquery.getData().getConstruct().sentences.get(0).getObjects().get(0).getType());
 		assertEquals("Employee", sqlquery.getData().getConstruct().sentences.get(0).getObjects().get(0).getName());
@@ -285,7 +285,7 @@ public class BigQueryGuardiumFilterTest {
 		Collection<co.elastic.logstash.api.Event> events = getEvents(gcpString2);
 		Record sqlquery = Parser.parseRecord(BigqueryJson);
 		assertEquals("my-gcp-project:", sqlquery.getDbName());
-		assertEquals("-955314875", sqlquery.getSessionId());
+		assertEquals("-2106848300", sqlquery.getSessionId());
 		assertEquals("SQL_ERROR", sqlquery.getException().getExceptionTypeId());
 		assertEquals("", sqlquery.getException().getDescription());
 		assertEquals(null, sqlquery.getData());
@@ -343,7 +343,7 @@ public class BigQueryGuardiumFilterTest {
 		final JsonObject BigqueryJson = JsonParser.parseString(gcpString2).getAsJsonObject();
 		Record sqlquery = Parser.parseRecord(BigqueryJson);
 		assertEquals("my-gcp-project:SampleBigquery", sqlquery.getDbName());
-		assertEquals("-994385949", sqlquery.getSessionId());
+		assertEquals("-43082350", sqlquery.getSessionId());
 		assertEquals("select", sqlquery.getData().getConstruct().sentences.get(0).getVerb());
 		assertEquals("collection", sqlquery.getData().getConstruct().sentences.get(0).getObjects().get(0).getType());
 		assertEquals("regions", sqlquery.getData().getConstruct().sentences.get(0).getObjects().get(0).getName());
@@ -388,7 +388,7 @@ public class BigQueryGuardiumFilterTest {
 		Collection<co.elastic.logstash.api.Event> events = getEvents(gcpString2);
 		Record sqlquery = Parser.parseRecord(BigqueryJson);
 		assertEquals("my-gcp-project:BigQueryE2E", sqlquery.getDbName());
-		assertEquals("1437565344", sqlquery.getSessionId());
+		assertEquals("-2042592049", sqlquery.getSessionId());
 		assertEquals("user@test.com", sqlquery.getAppUserName());
 		assertEquals("create table", sqlquery.getData().getConstruct().sentences.get(0).getVerb());
 		assertEquals("collection", sqlquery.getData().getConstruct().sentences.get(0).getObjects().get(0).getType());
@@ -439,7 +439,7 @@ public class BigQueryGuardiumFilterTest {
 		final JsonObject BigqueryJson = JsonParser.parseString(gcpString2).getAsJsonObject();
 		Record sqlquery = Parser.parseRecord(BigqueryJson);
 		assertEquals("my-gcp-project:SampleBigquery", sqlquery.getDbName());
-		assertEquals("-376165729", sqlquery.getSessionId());
+		assertEquals("1018626902", sqlquery.getSessionId());
 		assertEquals("create procedure", sqlquery.getData().getConstruct().sentences.get(0).getVerb());
 		assertEquals("collection", sqlquery.getData().getConstruct().sentences.get(0).getObjects().get(0).getType());
 		assertEquals("myproc", sqlquery.getData().getConstruct().sentences.get(0).getObjects().get(0).getName());
@@ -472,7 +472,7 @@ public class BigQueryGuardiumFilterTest {
 		final JsonObject BigqueryJson = JsonParser.parseString(gcpString2).getAsJsonObject();
 		Record sqlquery = Parser.parseRecord(BigqueryJson);
 		assertEquals("my-gcp-project:SampleBigquery", sqlquery.getDbName());
-		assertEquals("-376165729", sqlquery.getSessionId());
+		assertEquals("1018626902", sqlquery.getSessionId());
 		assertEquals("alter materialized view", sqlquery.getData().getConstruct().sentences.get(0).getVerb());
 		assertEquals("collection", sqlquery.getData().getConstruct().sentences.get(0).getObjects().get(0).getType());
 		assertEquals("       Mview", sqlquery.getData().getConstruct().sentences.get(0).getObjects().get(0).getName());
