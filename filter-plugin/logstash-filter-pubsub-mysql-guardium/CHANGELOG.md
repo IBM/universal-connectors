@@ -1,3 +1,7 @@
+## 3.0.5
+
+- Made the session ID unique per Cloud SQL instance, so one profile can monitor many MySQL instances without their sessions being merged.
+
 ## 3.0.4
 
 - Adjusted error logs handling to suit the output plug-in recent patch v1.0.4
