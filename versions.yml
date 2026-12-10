@@ -12,7 +12,7 @@ dependencies:
   json: 20231013
   parboiledJava: 1.4.1
   javaxJson: 1.1.4
-  guava: 32.1.3-jre
+  guava: 33.7.2-jre
   commonsText: 1.10.0
   tinkergraphGremlin: 3.6.8
   rdf4jQueryparserSparql: 5.0.3
@@ -20,5 +20,5 @@ dependencies:
   jacocoVersion: 0.8.12
   nettyVersion: 4.2.17          #netty-codec-http2 , netty-codec-http , netty-codec
   commonsConfiguration2: 2.15.1 #commons-configuration2
-  jacksonDatabind: 2.22.1     #jackson-databind
+  jacksonDatabind: 2.22.3     #jackson-databind
   awssdk: 2.51.3
