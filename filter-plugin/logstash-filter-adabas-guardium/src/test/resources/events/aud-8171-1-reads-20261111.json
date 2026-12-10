@@ -1,0 +1,852 @@
+[
+  {
+    "adabas-auditing": {
+      "buffers": {
+        "FORMATBUFFER": "AA,8,A,AB."
+      },
+      "client": {
+        "COM-PLETE-TID": 0
+      },
+      "data": {
+        "ADDRESS-LINE": [
+          "ZI SUD EST",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "AREA-CODE": "1033",
+        "BIRTH": "1949-07-03",
+        "BONUS": [
+          [
+            8880,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        ],
+        "CITY": "RENNES",
+        "COUNTRY": "F",
+        "CURR-CODE": [
+          "FRA",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "DEPT": "VENT01",
+        "FIRST-NAME": "JEAN",
+        "JOB-TITLE": "CHEF DE SERVICE",
+        "LANG": [
+          "FRE",
+          "ENG",
+          "",
+          "",
+          ""
+        ],
+        "LEAVE-DUE": 19,
+        "LEAVE-END": [
+          19990630,
+          0,
+          0,
+          0,
+          0
+        ],
+        "LEAVE-START": [
+          19990601,
+          0,
+          0,
+          0,
+          0
+        ],
+        "LEAVE-TAKEN": 5,
+        "MAR-STAT": "M",
+        "NAME": "MONTASSIER",
+        "PERSONNEL-ID": "50004000",
+        "PHONE": "44909104",
+        "SALARY": [
+          175550,
+          0,
+          0,
+          0,
+          0
+        ],
+        "SEX": "M",
+        "ZIP": "35100"
+      },
+      "fileFields": {
+        "AA": "PERSONNEL-ID",
+        "AC": "FIRST-NAME",
+        "AD": "MIDDLE-NAME",
+        "AE": "NAME",
+        "AF": "MAR-STAT",
+        "AG": "SEX",
+        "AH": "BIRTH",
+        "AI": "ADDRESS-LINE",
+        "AJ": "CITY",
+        "AK": "ZIP",
+        "AL": "COUNTRY",
+        "AM": "PHONE",
+        "AN": "AREA-CODE",
+        "AO": "DEPT",
+        "AP": "JOB-TITLE",
+        "AQ": "INCOME",
+        "AR": "CURR-CODE",
+        "AS": "SALARY",
+        "AT": "BONUS",
+        "AU": "LEAVE-DUE",
+        "AV": "LEAVE-TAKEN",
+        "AW": "LEAVE-BOOKED",
+        "AX": "LEAVE-START",
+        "AY": "LEAVE-END",
+        "AZ": "LANG"
+      },
+      "general": {
+        "AUDIT-ID": "e328d09cc46091c0",
+        "AUDIT-NAME": "EMPLOYE",
+        "BI-STATUS": "N",
+        "CLIENT-TYPE": "LU",
+        "COMMAND-TYPE": "R",
+        "DA-STATUS": "D",
+        "EVENT-ID": "e39115ff5df33f4100",
+        "FB-STATUS": "D",
+        "RECORD-TYPE": "01",
+        "SUB-TYPE": 0,
+        "TIMESTAMP": "2026-11-11T14:34:21.125427"
+      },
+      "request": {
+        "ADDITIONS1": "4040404040404040",
+        "CMDCODE": "L1",
+        "CMDID": "00000001",
+        "DBID": 8171,
+        "FNR": 1,
+        "ISN": 1,
+        "ISQ": 0,
+        "RSPCODE": 0,
+        "RSPSUBCODE": 0,
+        "USERFIELD": "00000000000000000000000000000000"
+      },
+      "source": {
+        "commitTime": "2026-11-11T14:34:21.125427",
+        "databaseId": 8171,
+        "fileName": "EMPL",
+        "fileNumber": 1,
+        "globalFormatId": "EMPSQL",
+        "messageSequenceNumber": 1,
+        "nucleusId": 0,
+        "sender": "AUDIT",
+        "subscription": "EMPSQL",
+        "transactionSequenceNumber": 1
+      }
+    }
+  },
+  {
+    "adabas-auditing": {
+      "buffers": {
+        "FORMATBUFFER": "AA,8,A,AB."
+      },
+      "client": {
+        "COM-PLETE-TID": 0
+      },
+      "data": {
+        "ADDRESS-LINE": [
+          "ROUTE DE BESANCON",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "AREA-CODE": "1033",
+        "BIRTH": "1949-01-12",
+        "BONUS": [
+          [
+            23000,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        ],
+        "CITY": "ROCHE LEZ BEAUPRE",
+        "COUNTRY": "F",
+        "CURR-CODE": [
+          "FRA",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "DEPT": "VENT27",
+        "FIRST-NAME": "PAUL",
+        "JOB-TITLE": "CONTROLEUR DE GESTION",
+        "LANG": [
+          "FRE",
+          "ENG",
+          "",
+          "",
+          ""
+        ],
+        "LEAVE-DUE": 19,
+        "LEAVE-END": [
+          19990731,
+          0,
+          0,
+          0,
+          0
+        ],
+        "LEAVE-START": [
+          19990701,
+          0,
+          0,
+          0,
+          0
+        ],
+        "LEAVE-TAKEN": 5,
+        "MAR-STAT": "M",
+        "NAME": "GUELIN",
+        "PERSONNEL-ID": "50002700",
+        "PHONE": "46065022",
+        "SALARY": [
+          162000,
+          0,
+          0,
+          0,
+          0
+        ],
+        "SEX": "M",
+        "ZIP": "25220"
+      },
+      "fileFields": {
+        "AA": "PERSONNEL-ID",
+        "AC": "FIRST-NAME",
+        "AD": "MIDDLE-NAME",
+        "AE": "NAME",
+        "AF": "MAR-STAT",
+        "AG": "SEX",
+        "AH": "BIRTH",
+        "AI": "ADDRESS-LINE",
+        "AJ": "CITY",
+        "AK": "ZIP",
+        "AL": "COUNTRY",
+        "AM": "PHONE",
+        "AN": "AREA-CODE",
+        "AO": "DEPT",
+        "AP": "JOB-TITLE",
+        "AQ": "INCOME",
+        "AR": "CURR-CODE",
+        "AS": "SALARY",
+        "AT": "BONUS",
+        "AU": "LEAVE-DUE",
+        "AV": "LEAVE-TAKEN",
+        "AW": "LEAVE-BOOKED",
+        "AX": "LEAVE-START",
+        "AY": "LEAVE-END",
+        "AZ": "LANG"
+      },
+      "general": {
+        "AUDIT-ID": "e328d09cc46091c0",
+        "AUDIT-NAME": "EMPLOYE",
+        "BI-STATUS": "N",
+        "CLIENT-TYPE": "LU",
+        "COMMAND-TYPE": "R",
+        "DA-STATUS": "D",
+        "EVENT-ID": "e39115ff5f42da4000",
+        "FB-STATUS": "D",
+        "RECORD-TYPE": "01",
+        "SUB-TYPE": 0,
+        "TIMESTAMP": "2026-11-11T14:34:21.130797"
+      },
+      "request": {
+        "ADDITIONS1": "4040404040404040",
+        "CMDCODE": "L1",
+        "CMDID": "00000001",
+        "DBID": 8171,
+        "FNR": 1,
+        "ISN": 11,
+        "ISQ": 0,
+        "RSPCODE": 0,
+        "RSPSUBCODE": 0,
+        "USERFIELD": "00000000000000000000000000000000"
+      },
+      "source": {
+        "commitTime": "2026-11-11T14:34:21.130797",
+        "databaseId": 8171,
+        "fileName": "EMPL",
+        "fileNumber": 1,
+        "globalFormatId": "EMPSQL",
+        "messageSequenceNumber": 1,
+        "nucleusId": 0,
+        "sender": "AUDIT",
+        "subscription": "EMPSQL",
+        "transactionSequenceNumber": 1
+      }
+    }
+  },
+  {
+    "adabas-auditing": {
+      "buffers": {
+        "FORMATBUFFER": "AB."
+      },
+      "client": {
+        "COM-PLETE-TID": 0
+      },
+      "data": {
+        "ADDRESS-LINE": [
+          "ZI SUD EST",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "AREA-CODE": "1033",
+        "BIRTH": "1949-07-03",
+        "BONUS": [
+          [
+            8880,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        ],
+        "CITY": "RENNES",
+        "COUNTRY": "F",
+        "CURR-CODE": [
+          "FRA",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "DEPT": "VENT01",
+        "FIRST-NAME": "JEAN",
+        "JOB-TITLE": "CHEF DE SERVICE",
+        "LANG": [
+          "FRE",
+          "ENG",
+          "",
+          "",
+          ""
+        ],
+        "LEAVE-DUE": 19,
+        "LEAVE-END": [
+          19990630,
+          0,
+          0,
+          0,
+          0
+        ],
+        "LEAVE-START": [
+          19990601,
+          0,
+          0,
+          0,
+          0
+        ],
+        "LEAVE-TAKEN": 5,
+        "MAR-STAT": "M",
+        "NAME": "MONTASSIER",
+        "PERSONNEL-ID": "50004000",
+        "PHONE": "44909104",
+        "SALARY": [
+          175550,
+          0,
+          0,
+          0,
+          0
+        ],
+        "SEX": "M",
+        "ZIP": "35100"
+      },
+      "fileFields": {
+        "AA": "PERSONNEL-ID",
+        "AC": "FIRST-NAME",
+        "AD": "MIDDLE-NAME",
+        "AE": "NAME",
+        "AF": "MAR-STAT",
+        "AG": "SEX",
+        "AH": "BIRTH",
+        "AI": "ADDRESS-LINE",
+        "AJ": "CITY",
+        "AK": "ZIP",
+        "AL": "COUNTRY",
+        "AM": "PHONE",
+        "AN": "AREA-CODE",
+        "AO": "DEPT",
+        "AP": "JOB-TITLE",
+        "AQ": "INCOME",
+        "AR": "CURR-CODE",
+        "AS": "SALARY",
+        "AT": "BONUS",
+        "AU": "LEAVE-DUE",
+        "AV": "LEAVE-TAKEN",
+        "AW": "LEAVE-BOOKED",
+        "AX": "LEAVE-START",
+        "AY": "LEAVE-END",
+        "AZ": "LANG"
+      },
+      "general": {
+        "AUDIT-ID": "e328d09cc46091c0",
+        "AUDIT-NAME": "EMPLOYE",
+        "BI-STATUS": "N",
+        "CLIENT-TYPE": "LU",
+        "COMMAND-TYPE": "R",
+        "DA-STATUS": "D",
+        "EVENT-ID": "e39116009539080000",
+        "FB-STATUS": "D",
+        "RECORD-TYPE": "01",
+        "SUB-TYPE": 0,
+        "TIMESTAMP": "2026-11-11T14:34:22.400400"
+      },
+      "request": {
+        "ADDITIONS1": "4040404040404040",
+        "CMDCODE": "L1",
+        "CMDID": "00000001",
+        "DBID": 8171,
+        "FNR": 1,
+        "ISN": 1,
+        "ISQ": 0,
+        "RSPCODE": 0,
+        "RSPSUBCODE": 0,
+        "USERFIELD": "00000000000000000000000000000000"
+      },
+      "source": {
+        "commitTime": "2026-11-11T14:34:22.400400",
+        "databaseId": 8171,
+        "fileName": "EMPL",
+        "fileNumber": 1,
+        "globalFormatId": "EMPSQL",
+        "messageSequenceNumber": 1,
+        "nucleusId": 0,
+        "sender": "AUDIT",
+        "subscription": "EMPSQL",
+        "transactionSequenceNumber": 1
+      }
+    }
+  },
+  {
+    "adabas-auditing": {
+      "buffers": {
+        "FORMATBUFFER": "AB."
+      },
+      "client": {
+        "COM-PLETE-TID": 0
+      },
+      "data": {
+        "ADDRESS-LINE": [
+          "ROUTE DE BESANCON",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "AREA-CODE": "1033",
+        "BIRTH": "1949-01-12",
+        "BONUS": [
+          [
+            23000,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        ],
+        "CITY": "ROCHE LEZ BEAUPRE",
+        "COUNTRY": "F",
+        "CURR-CODE": [
+          "FRA",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "DEPT": "VENT27",
+        "FIRST-NAME": "PAUL",
+        "JOB-TITLE": "CONTROLEUR DE GESTION",
+        "LANG": [
+          "FRE",
+          "ENG",
+          "",
+          "",
+          ""
+        ],
+        "LEAVE-DUE": 19,
+        "LEAVE-END": [
+          19990731,
+          0,
+          0,
+          0,
+          0
+        ],
+        "LEAVE-START": [
+          19990701,
+          0,
+          0,
+          0,
+          0
+        ],
+        "LEAVE-TAKEN": 5,
+        "MAR-STAT": "M",
+        "NAME": "GUELIN",
+        "PERSONNEL-ID": "50002700",
+        "PHONE": "46065022",
+        "SALARY": [
+          162000,
+          0,
+          0,
+          0,
+          0
+        ],
+        "SEX": "M",
+        "ZIP": "25220"
+      },
+      "fileFields": {
+        "AA": "PERSONNEL-ID",
+        "AC": "FIRST-NAME",
+        "AD": "MIDDLE-NAME",
+        "AE": "NAME",
+        "AF": "MAR-STAT",
+        "AG": "SEX",
+        "AH": "BIRTH",
+        "AI": "ADDRESS-LINE",
+        "AJ": "CITY",
+        "AK": "ZIP",
+        "AL": "COUNTRY",
+        "AM": "PHONE",
+        "AN": "AREA-CODE",
+        "AO": "DEPT",
+        "AP": "JOB-TITLE",
+        "AQ": "INCOME",
+        "AR": "CURR-CODE",
+        "AS": "SALARY",
+        "AT": "BONUS",
+        "AU": "LEAVE-DUE",
+        "AV": "LEAVE-TAKEN",
+        "AW": "LEAVE-BOOKED",
+        "AX": "LEAVE-START",
+        "AY": "LEAVE-END",
+        "AZ": "LANG"
+      },
+      "general": {
+        "AUDIT-ID": "e328d09cc46091c0",
+        "AUDIT-NAME": "EMPLOYE",
+        "BI-STATUS": "N",
+        "CLIENT-TYPE": "LU",
+        "COMMAND-TYPE": "R",
+        "DA-STATUS": "D",
+        "EVENT-ID": "e3911600969c4ac100",
+        "FB-STATUS": "D",
+        "RECORD-TYPE": "01",
+        "SUB-TYPE": 0,
+        "TIMESTAMP": "2026-11-11T14:34:22.406084"
+      },
+      "request": {
+        "ADDITIONS1": "4040404040404040",
+        "CMDCODE": "L1",
+        "CMDID": "00000001",
+        "DBID": 8171,
+        "FNR": 1,
+        "ISN": 11,
+        "ISQ": 0,
+        "RSPCODE": 0,
+        "RSPSUBCODE": 0,
+        "USERFIELD": "00000000000000000000000000000000"
+      },
+      "source": {
+        "commitTime": "2026-11-11T14:34:22.406084",
+        "databaseId": 8171,
+        "fileName": "EMPL",
+        "fileNumber": 1,
+        "globalFormatId": "EMPSQL",
+        "messageSequenceNumber": 1,
+        "nucleusId": 0,
+        "sender": "AUDIT",
+        "subscription": "EMPSQL",
+        "transactionSequenceNumber": 1
+      }
+    }
+  },
+  {
+    "adabas-auditing": {
+      "buffers": {
+        "FORMATBUFFER": "AA,8,A,AB,AF,1,A,AG,1,A,AHS,AH,6,P,AIC,2,B,AI1-N,AJ,20,A,AK,10,A,AL,3,A,A2,AO,6,A,AP,25,A,AQC,2,B,AR1-N,AS1-N,A3,AWC,2,B,AW1-N,AZC,2,B,AZ1-N,H1,4,B,S1,4,A,S2,26,A."
+      },
+      "client": {
+        "COM-PLETE-TID": 0
+      },
+      "data": {
+        "ADDRESS-LINE": [
+          "ZI SUD EST",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "AREA-CODE": "1033",
+        "BIRTH": "1949-07-03",
+        "BONUS": [
+          [
+            8880,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        ],
+        "CITY": "RENNES",
+        "COUNTRY": "F",
+        "CURR-CODE": [
+          "FRA",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "DEPT": "VENT01",
+        "FIRST-NAME": "JEAN",
+        "JOB-TITLE": "CHEF DE SERVICE",
+        "LANG": [
+          "FRE",
+          "ENG",
+          "",
+          "",
+          ""
+        ],
+        "LEAVE-DUE": 19,
+        "LEAVE-END": [
+          19990630,
+          0,
+          0,
+          0,
+          0
+        ],
+        "LEAVE-START": [
+          19990601,
+          0,
+          0,
+          0,
+          0
+        ],
+        "LEAVE-TAKEN": 5,
+        "MAR-STAT": "M",
+        "NAME": "MONTASSIER",
+        "PERSONNEL-ID": "50004000",
+        "PHONE": "44909104",
+        "SALARY": [
+          175550,
+          0,
+          0,
+          0,
+          0
+        ],
+        "SEX": "M",
+        "ZIP": "35100"
+      },
+      "fileFields": {
+        "AA": "PERSONNEL-ID",
+        "AC": "FIRST-NAME",
+        "AD": "MIDDLE-NAME",
+        "AE": "NAME",
+        "AF": "MAR-STAT",
+        "AG": "SEX",
+        "AH": "BIRTH",
+        "AI": "ADDRESS-LINE",
+        "AJ": "CITY",
+        "AK": "ZIP",
+        "AL": "COUNTRY",
+        "AM": "PHONE",
+        "AN": "AREA-CODE",
+        "AO": "DEPT",
+        "AP": "JOB-TITLE",
+        "AQ": "INCOME",
+        "AR": "CURR-CODE",
+        "AS": "SALARY",
+        "AT": "BONUS",
+        "AU": "LEAVE-DUE",
+        "AV": "LEAVE-TAKEN",
+        "AW": "LEAVE-BOOKED",
+        "AX": "LEAVE-START",
+        "AY": "LEAVE-END",
+        "AZ": "LANG"
+      },
+      "general": {
+        "AUDIT-ID": "e328d09cc46091c0",
+        "AUDIT-NAME": "EMPLOYE",
+        "BI-STATUS": "N",
+        "CLIENT-TYPE": "LU",
+        "COMMAND-TYPE": "R",
+        "DA-STATUS": "D",
+        "EVENT-ID": "e3911601a76ee0c000",
+        "FB-STATUS": "D",
+        "RECORD-TYPE": "01",
+        "SUB-TYPE": 0,
+        "TIMESTAMP": "2026-11-11T14:34:23.523566"
+      },
+      "request": {
+        "ADDITIONS1": "4040404040404040",
+        "CMDCODE": "L1",
+        "CMDID": "00000001",
+        "DBID": 8171,
+        "FNR": 1,
+        "ISN": 1,
+        "ISQ": 0,
+        "RSPCODE": 0,
+        "RSPSUBCODE": 0,
+        "USERFIELD": "00000000000000000000000000000000"
+      },
+      "source": {
+        "commitTime": "2026-11-11T14:34:23.523566",
+        "databaseId": 8171,
+        "fileName": "EMPL",
+        "fileNumber": 1,
+        "globalFormatId": "EMPSQL",
+        "messageSequenceNumber": 1,
+        "nucleusId": 0,
+        "sender": "AUDIT",
+        "subscription": "EMPSQL",
+        "transactionSequenceNumber": 1
+      }
+    }
+  }
+]
