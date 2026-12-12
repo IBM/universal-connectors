@@ -5,26 +5,27 @@ buildscript {
     repositories {
         mavenLocal()
         maven {
-            url System.getenv("ARTIFACTORY_URL") ?: "https://repo.maven.apache.org/maven2/"
+            url = System.getenv("ARTIFACTORY_URL") ?: "https://repo.maven.apache.org/maven2/"
             credentials {
-                username System.getenv("ARTIFACTORY_USERNAME") ?: ""
-                password System.getenv("ARTIFACTORY_AUTH_TOKEN") ?: ""
+                username = System.getenv("ARTIFACTORY_USERNAME") ?: ""
+                password = System.getenv("ARTIFACTORY_AUTH_TOKEN") ?: ""
             }
         }
     }
 
+    dependencies {
+        classpath group: 'org.yaml', name: 'snakeyaml', version: '2.2'
+    }
+}
+
 plugins {
-  id 'com.github.johnrengelman.shadow' version '8.1.1'
+  // successor of com.github.johnrengelman.shadow, whose ASM cannot relocate Java 21 class files
+  id 'com.gradleup.shadow' version '8.3.5'
   id 'java'
+  id 'jacoco'
 }
 
-ext {
-    snakeYamlVersion = '2.2'
-    shadowGradlePluginVersion = '8.1.1'
-}
-
-
-def universalConnectorsDir=project.projectDir.parentFile?.parentFile.toString();
+def universalConnectorsDir=project.projectDir.parentFile?.parentFile.toString()
 def versions = new org.yaml.snakeyaml.Yaml().load( new File("${universalConnectorsDir}/versions.yml").newInputStream() )
 gradle.ext.versions = new org.yaml.snakeyaml.Yaml().load( new File(LOGSTASH_CORE_PATH + "/../versions.yml").newInputStream() )
 
@@ -34,8 +35,8 @@ apply from: LOGSTASH_CORE_PATH + "/../rubyUtils.gradle"
 // ===========================================================================
 // plugin info
 // ===========================================================================
-group                      'com.softwareag.adabas.auditing.logstash' // must match the package of the main plugin class
-version                    "${file("VERSION").text.trim()}" // read from required VERSION file
+group                      = 'com.softwareag.adabas.auditing.logstash' // must match the package of the main plugin class
+version                    = file("VERSION").text.trim() // read from required VERSION file
 description                = "Adabas Auditing Input Plugin for Logstash"
 pluginInfo.licenses        = ['Apache-2.0'] // list of SPDX license IDs
 pluginInfo.longDescription = "This gem is a Logstash plugin required to be installed on top of the Logstash core pipeline using \$LS_HOME/bin/logstash-plugin install gemname. This gem is not a stand-alone program"
@@ -48,18 +49,19 @@ pluginInfo.pluginName      = "adabas_auditing_input" // must match the @Logstash
 // ===========================================================================
 
 java {
-  sourceCompatibility = JavaVersion.VERSION_17
-  targetCompatibility = JavaVersion.VERSION_17
+  // replication-binary-parser is built for Java 21
+  sourceCompatibility = JavaVersion.VERSION_21
+  targetCompatibility = JavaVersion.VERSION_21
 }
 
 
 repositories {
     mavenLocal()
     maven {
-        url System.getenv("ARTIFACTORY_URL") ?: "https://repo.maven.apache.org/maven2/"
+        url = System.getenv("ARTIFACTORY_URL") ?: "https://repo.maven.apache.org/maven2/"
         credentials {
-            username System.getenv("ARTIFACTORY_USERNAME") ?: ""
-            password System.getenv("ARTIFACTORY_AUTH_TOKEN") ?: ""
+            username = System.getenv("ARTIFACTORY_USERNAME") ?: ""
+            password = System.getenv("ARTIFACTORY_AUTH_TOKEN") ?: ""
         }
     }
 }
@@ -67,23 +69,91 @@ repositories {
 
 shadowJar {
     archiveClassifier.set('')
+    // replication-binary-parser needs slf4j 2, Logstash ships slf4j 1.7 and its log4j binding in the
+    // same packages: relocate both, the service files make the relocated binding visible to slf4j
+    relocate 'org.slf4j', 'com.softwareag.adabas.auditing.logstash.shaded.org.slf4j'
+    relocate 'org.apache.logging.slf4j', 'com.softwareag.adabas.auditing.logstash.shaded.org.apache.logging.slf4j'
+    mergeServiceFiles()
 }
 
 dependencies {
-    // Software AG dependencies
-	implementation fileTree(dir: 'libs')
+    // Software AG libraries: EntireX ACI, buffer-parser and eap-sdk (DataObject), and
+    // replication-binary-parser 3.1.0 or later, which is not part of this repository: it is provided
+    // by Software AG and must be copied to the directory libs/ before the build (see README)
+    implementation fileTree(dir: 'libs', include: '*.jar')
+
+    // runtime dependencies of replication-binary-parser and buffer-parser: their jars in libs/ come
+    // without their Maven metadata (the command line interface of the parser, picocli, is not needed)
+    implementation 'org.slf4j:slf4j-api:2.0.17'
+    implementation "org.apache.logging.log4j:log4j-slf4j2-impl:$versions.dependencies.log4jApi"
+    implementation platform("com.fasterxml.jackson:jackson-bom:$versions.dependencies.jacksonDatabind")
+    implementation 'com.fasterxml.jackson.core:jackson-databind'
+    implementation 'com.fasterxml.jackson.datatype:jackson-datatype-jdk8'
+    implementation 'com.fasterxml.jackson.datatype:jackson-datatype-jsr310'
 
     // Other dependencies
     implementation 'com.google.code.gson:gson:2.10.1'
 
-    implementation 'org.apache.commons:commons-lang3:3.7'
-    implementation group: 'org.apache.logging.log4j', name: 'log4j-api', version: versions.dependencies.log4jApi
-    implementation group: 'org.apache.logging.log4j', name: 'log4j-core', version: versions.dependencies.log4jCore
- 
+    implementation 'org.apache.commons:commons-lang3:3.20.0'
+    implementation "org.apache.logging.log4j:log4j-api:$versions.dependencies.log4jApi"
+    implementation "org.apache.logging.log4j:log4j-core:$versions.dependencies.log4jCore"
+
     implementation fileTree(dir: LOGSTASH_CORE_PATH, include: "**/logstash-core.jar")
 
-    testImplementation 'junit:junit:4.12'
+    // JUnit 5 in the version of the repository (versions.yml), with parameterized tests
+    testImplementation platform('org.junit:junit-bom:' + versions.dependencies.junitJupiter)
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
     testImplementation 'org.jruby:jruby-complete:' + versions.dependencies.jrubyComplete
+}
+
+// replication-binary-parser must be 3.1.0 or later: older versions fail the whole Broker message when the
+// payload of one record cannot be parsed (see README). The version is taken from the manifest of the jar
+// (Implementation-Version), or from its file name if the manifest has none.
+def minimumParserVersion = '3.1.0'
+
+tasks.register("checkReplicationParser") {
+    description = "Checks that libs/ holds one replication-binary-parser, version ${minimumParserVersion} or later"
+    def parserJars = fileTree(dir: 'libs', include: 'replication-binary-parser-*.jar')
+    inputs.files(parserJars)
+    doLast {
+        def jars = parserJars.files.sort { it.name }
+        if (jars.isEmpty()) {
+            throw new GradleException("replication-binary-parser-<version>.jar (version ${minimumParserVersion} or later) "
+                    + "is missing in ${file('libs')}: it is provided by Software AG, see README")
+        }
+        if (jars.size() > 1) {
+            throw new GradleException("libs/ must hold one replication-binary-parser only, but holds: "
+                    + jars*.name.join(', '))
+        }
+        def jar = jars[0]
+        def version = new java.util.jar.JarFile(jar).withCloseable {
+            it.manifest?.mainAttributes?.getValue('Implementation-Version')
+        }
+        if (!version) {
+            def matcher = jar.name =~ /^replication-binary-parser-(.+)\.jar$/
+            version = matcher.matches() ? matcher.group(1) : ''
+        }
+        // numeric parts only, e.g. 3.1.0-SNAPSHOT -> [3, 1, 0]
+        def numbers = { String text ->
+            text.tokenize('.').collect { part -> (part =~ /^\d+/).with { it.find() ? it.group() as int : 0 } }
+        }
+        def actual = numbers(version)
+        def minimum = numbers(minimumParserVersion)
+        def compared = 0
+        for (int i = 0; i < Math.max(actual.size(), minimum.size()) && compared == 0; i++) {
+            compared = (i < actual.size() ? actual[i] : 0) <=> (i < minimum.size() ? minimum[i] : 0)
+        }
+        if (!version || compared < 0) {
+            throw new GradleException("${jar.name} has version '${version}', but replication-binary-parser "
+                    + "${minimumParserVersion} or later is needed (see README)")
+        }
+        logger.lifecycle("replication-binary-parser ${version} (${jar.name})")
+    }
+}
+
+tasks.named('compileJava') {
+    dependsOn 'checkReplicationParser'
 }
 
 clean {
@@ -91,47 +161,116 @@ clean {
     delete "${projectDir}/" + pluginInfo.pluginFullName() + ".gemspec"
     delete "${projectDir}/lib/"
     delete "${projectDir}/vendor/"
-    new FileNameFinder().getFileNames(projectDir.toString(), pluginInfo.pluginFullName() + "-?.?.?.gem").each { filename ->
-        delete filename
+    delete fileTree(projectDir) {
+        include pluginInfo.pluginFullName() + "-?.?.?.gem"
     }
 }
 
-tasks.withType(JavaCompile) {
+test {
+    useJUnitPlatform()
+    finalizedBy jacocoTestReport
+}
+
+jacocoTestReport {
+    dependsOn test
+    reports {
+        xml.required = true
+        html.required = true
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
 }
 
-tasks.register("vendor"){
+// the tasks below take what they need from the project when they are configured: a task that reads the
+// project when it runs is deprecated (Gradle 10 fails it, as does the configuration cache)
+/**
+ * Checks the plugin jar like validatePluginJar of rubyUtils.gradle: the plugin class is in the jar, outside the
+ * org.logstash and co.elastic.logstash packages, with a single @LogstashPlugin whose name is pluginInfo.pluginName and
+ * matches the class name without casing and underscores. Unlike validatePluginJar it does not initialize the plugin
+ * class: its static log4j logger would fail in a Gradle daemon that has loaded Logstash before (log4j2.messageFactory).
+ */
+@groovy.transform.CompileStatic
+static void checkPluginJar(File pluginJar, String group, String pluginClass, String pluginName) {
+    if (group == 'org.logstash' || group.startsWith('org.logstash.') || group == 'co.elastic.logstash' || group.startsWith('co.elastic.logstash.')) {
+        throw new GradleException("Plugin validation error: the plugin should not be placed in the 'org.logstash' or 'co.elastic.logstash' packages")
+    }
+    List<String> errors = []
+    URLClassLoader loader = new URLClassLoader([pluginJar.toURI().toURL()] as URL[])
+    try {
+        String className = group + '.' + pluginClass
+        Class<?> clazz
+        try {
+            clazz = Class.forName(className, false, loader)
+        } catch (ClassNotFoundException ignored) {
+            throw new GradleException("Plugin validation error: unable to locate plugin class '${className}' in jar '${pluginJar}'")
+        }
+        List<java.lang.annotation.Annotation> plugins = clazz.annotations.findAll { java.lang.annotation.Annotation a ->
+            a.annotationType().name == 'co.elastic.logstash.api.LogstashPlugin'
+        }
+        if (plugins.size() != 1) {
+            errors << 'There must be a single @LogstashPlugin annotation on the plugin class'
+        } else {
+            java.lang.annotation.Annotation plugin = plugins[0]
+            String name = (String) plugin.annotationType().getMethod('name').invoke(plugin)
+            if (name != pluginName) {
+                errors << "The 'name' property on the @LogstashPlugin (which is '${name}') must match the 'pluginName' property which is defined as '${pluginName}' in the build.gradle file".toString()
+            }
+            if (name.replace('_', '').toLowerCase() != pluginClass.toLowerCase()) {
+                errors << "The 'name' property on the @LogstashPlugin (which is '${name}') must match the plugin class name '${pluginClass}' excluding casing and underscores".toString()
+            }
+        }
+    } finally {
+        loader.close()
+    }
+    if (!errors.isEmpty()) {
+        throw new GradleException('Plugin validation errors:' + System.lineSeparator() + errors.join(System.lineSeparator()))
+    }
+}
+
+tasks.register("vendor") {
     dependsOn shadowJar
+    def pluginJar = tasks.named('shadowJar').flatMap { it.archiveFile }
+    def pluginGroup = project.group.toString()
+    def projectJarFile = file("vendor/jar-dependencies/${pluginGroup.replace('.', '/')}/${pluginInfo.pluginFullName()}"
+            + "/${project.version}/${pluginInfo.pluginFullName()}-${project.version}.jar")
+    String pluginClass = pluginInfo.pluginClass
+    String pluginName = pluginInfo.pluginName
     doLast {
-        String vendorPathPrefix = "vendor/jar-dependencies"
-        String projectGroupPath = project.group.replaceAll('\\.', '/')
-        File projectJarFile = file("${vendorPathPrefix}/${projectGroupPath}/${pluginInfo.pluginFullName()}/${project.version}/${pluginInfo.pluginFullName()}-${project.version}.jar")
-        projectJarFile.mkdirs()
-        Files.copy(file("$buildDir/libs/${project.name}-${project.version}.jar").toPath(), projectJarFile.toPath(), REPLACE_EXISTING)
-        validatePluginJar(projectJarFile, project.group)
+        projectJarFile.parentFile.mkdirs()
+        Files.copy(pluginJar.get().asFile.toPath(), projectJarFile.toPath(), REPLACE_EXISTING)
+        checkPluginJar(projectJarFile, pluginGroup, pluginClass, pluginName)
     }
 }
 
 tasks.register("generateRubySupportFiles") {
+    def pluginDescription = project.description
+    def pluginGroup = project.group.toString()
+    def pluginVersion = project.version.toString()
+    def generate = generateRubySupportFilesForPlugin
     doLast {
-        generateRubySupportFilesForPlugin(project.description, project.group, version)
+        generate(pluginDescription, pluginGroup, pluginVersion)
     }
 }
 
 tasks.register("removeObsoleteJars") {
+    def obsoleteJars = fileTree(projectDir) {
+        include "vendor/**/" + pluginInfo.pluginFullName() + "*.jar"
+        exclude "vendor/**/" + pluginInfo.pluginFullName() + "-" + version + ".jar"
+    }
     doLast {
-        new FileNameFinder().getFileNames(
-                projectDir.toString(),
-                "vendor/**/" + pluginInfo.pluginFullName() + "*.jar",
-                "vendor/**/" + pluginInfo.pluginFullName() + "-" + version + ".jar").each { f ->
-            delete f
-        }
+        obsoleteJars.files.each { it.delete() }
     }
 }
 
-tasks.register("gem"){
-    dependsOn = [downloadAndInstallJRuby, removeObsoleteJars, vendor, generateRubySupportFiles]
+tasks.register("gem") {
+    dependsOn downloadAndInstallJRuby, removeObsoleteJars, vendor, generateRubySupportFiles
+    def pluginDir = projectDir
+    def buildDirectory = layout.buildDirectory
+    def gemspec = pluginInfo.pluginFullName() + ".gemspec"
+    def build = buildGem
     doLast {
-        buildGem(projectDir, buildDir, pluginInfo.pluginFullName() + ".gemspec")
+        build(pluginDir, buildDirectory.get().asFile, gemspec)
     }
 }

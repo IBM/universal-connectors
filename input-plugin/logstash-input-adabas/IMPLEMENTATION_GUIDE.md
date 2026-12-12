@@ -36,10 +36,10 @@ The Adabas implementation uses a **custom input plugin** that connects directly 
 
 **Key Components:**
 
-- **Adabas Auditing Server** - Generates audit events from Adabas database activity
+- **Adabas Auditing Server (AUD)** - Generates audit events from Adabas database activity and sends them, with the metadata (GFFT) of the audited files, in the URB format of the Event Replicator
 - **EntireX Broker** - Messaging middleware that facilitates communication
-- **Adabas Input Plugin** (`logstash-input-adabas_auditing_input`) - Connects to the broker and retrieves audit messages
-- **Adabas Filter Plugin** (`logstash-filter-adabas_guardium_filter`) - Parses audit data into Guardium format
+- **Adabas Input Plugin** (`logstash-input-adabas_auditing_input`) - Connects to the broker, receives the audit messages, parses them with the Software AG library `replication-binary-parser` 3.1.0 or later and passes every audited command as one event
+- **Adabas Filter Plugin** (`logstash-filter-adabas_guardium_filter`) - Maps every audited command to a Guardium record
 - **Guardium Universal Connector** - Hosts the plugins and forwards data to Guardium
 
 ---
@@ -76,16 +76,17 @@ The Adabas implementation uses a **custom input plugin** that connects directly 
 │   │  (adabas_auditing_input)            │  │
 │   │  - Connects to EntireX Broker       │  │
 │   │  - Retrieves audit messages         │  │
-│   │  - Parses binary format             │  │
+│   │  - Parses URB format (with GFFT)    │  │
+│   │  - One event per audited command    │  │
 │   └──────────────┬──────────────────────┘  │
 │                  │                          │
 │                  ▼                          │
 │   ┌─────────────────────────────────────┐  │
 │   │  Filter Plugin                      │  │
 │   │  (adabas_guardium_filter)           │  │
-│   │  - Transforms to Guardium format    │  │
-│   │  - Extracts metadata                │  │
-│   │  - Handles errors                   │  │
+│   │  - Maps command to Guardium record  │  │
+│   │  - Tags events it does not map      │  │
+│   │  - Stateless, any number of workers │  │
 │   └──────────────┬──────────────────────┘  │
 │                  │                          │
 │                  ▼                          │
@@ -112,7 +113,7 @@ The Adabas implementation uses a **custom input plugin** that connects directly 
 
 #### Guardium System
 
-- **Guardium Data Protection Version:** 12.0 or later
+- **Guardium Data Protection Version:** 12.2.3, or 12.x with patch 5008 (Logstash 9.3.3). The plugins are compiled for Java 21 and do not run on older versions, whose Logstash runs on an older JVM (`UnsupportedClassVersionError`)
 - **Deployment Type:** Standalone system or Collector
 - **User Permissions:** S-TAP Management Application role
 - **Network Access:** Connectivity to Adabas Auditing Server's EntireX Broker
@@ -120,7 +121,8 @@ The Adabas implementation uses a **custom input plugin** that connects directly 
 #### Adabas Environment
 
 - **Adabas Version:** Compatible version with Auditing Server support
-- **Adabas Auditing Server:** Installed and configured
+- **Adabas Auditing Server (AUD):** Installed and configured to send the audit data to an EntireX Broker service, in
+  the URB format of the Event Replicator, with the GFFT (file metadata) of the audited files in the message stream
 - **EntireX Broker:** Running and accessible
 - **Network Configuration:** Firewall rules allowing Guardium to connect to broker port (default: 3000)
 
@@ -134,14 +136,16 @@ The Adabas implementation uses a **custom input plugin** that connects directly 
 
 #### For Building Plugins from Source (Optional)
 
-- **Java Development Kit (JDK):** Version 11 or later
-- **Gradle:** Version 6.x or later (included via wrapper)
-- **Logstash:** Version 7.5.2 or compatible
+- **Java Development Kit (JDK):** Java 21 (the plugins are compiled for Java 21, class file version 65)
+- **Gradle:** 8.14.3, included via wrapper (`./gradlew`)
+- **Logstash:** 9.x (bundles JDK 21)
 - **Git:** For cloning repositories
 - **Build Dependencies:**
-  - Guardium Universal Connector Commons library
-  - Adabas SDK libraries (provided by Software AG)
-  - EntireX libraries (provided by Software AG)
+  - Guardium Universal Connector Commons library (filter plugin)
+  - `replication-binary-parser-<version>.jar`, **version 3.1.0 or later** (provided by Software AG, not part of
+    the repository; input plugin)
+  - EntireX ACI, `buffer-parser` and `eap-sdk` libraries (provided by Software AG, already in `libs/` of the
+    input plugin)
 
 ### Required Information
 
@@ -251,21 +255,21 @@ If you need to build the plugins yourself:
 
 ##### 2.1 Prepare Build Environment
 
-1. **Install Java 11:**
+1. **Install Java 21:**
 
    ```bash
    # Verify Java installation
    java -version
-   # Should show Java 11 or later
+   # Should show Java 21 or later
    ```
 
 2. **Download Logstash:**
 
    ```bash
-   # Download Logstash 7.5.2 or compatible version
-   wget https://artifacts.elastic.co/downloads/logstash/logstash-7.5.2.tar.gz
-   tar -xzf logstash-7.5.2.tar.gz
-   export LOGSTASH_HOME=/path/to/logstash-7.5.2
+   # Download Logstash 9.x, for example 9.3.3 as in Guardium 12.2.3
+   wget https://artifacts.elastic.co/downloads/logstash/logstash-9.3.3-linux-x86_64.tar.gz
+   tar -xzf logstash-9.3.3-linux-x86_64.tar.gz
+   export LOGSTASH_HOME=/path/to/logstash-9.3.3
    ```
 
 3. **Obtain Required Files:**
@@ -345,21 +349,39 @@ If you need to build the plugins yourself:
    cd /path/to/universal-connectors/input-plugin/logstash-input-adabas
    ```
 
-2. **Create gradle.properties:**
+2. **Copy the Replication Binary Parser:**
+
+   Copy `replication-binary-parser-<version>.jar`, **version 3.1.0 or later**, provided by Software AG, to the
+   directory `libs/` of the input plugin. Keep only one version of it there. The library is not part of the
+   repository and is ignored by Git.
+
+   ```bash
+   cp /path/to/replication-binary-parser-3.1.0.jar libs/
+   ```
+
+   Older versions of the parser fail the whole Broker message when the payload of one record cannot be parsed,
+   so the other audited commands of the message are lost. The build checks the library before the compilation
+   (task `checkReplicationParser`): it fails if the library is missing, if there is more than one, or if its
+   version is older than 3.1.0.
+
+3. **Create gradle.properties:**
 
    ```bash
    cat > gradle.properties << EOF
-   LOGSTASH_CORE_PATH=/path/to/logstash-7.5.2/logstash-core
+   LOGSTASH_CORE_PATH=/path/to/logstash-9.3.3/logstash-core
    EOF
    ```
 
-3. **Build the Plugin:**
+4. **Build the Plugin:**
 
    ```bash
    ./gradlew assemble gem
    ```
 
-4. **Verify Build:**
+   `assemble gem` does not run the unit tests. Run them with `./gradlew test`; the coverage report of JaCoCo
+   is written to `build/reports/jacoco/test/html/index.html`.
+
+5. **Verify Build:**
    ```bash
    # Check for generated .gem file
    ls -l logstash-input-adabas_auditing_input-*.gem
@@ -377,7 +399,7 @@ If you need to build the plugins yourself:
 
    ```bash
    cat > gradle.properties << EOF
-   LOGSTASH_CORE_PATH=/path/to/logstash-7.5.2/logstash-core
+   LOGSTASH_CORE_PATH=/path/to/logstash-9.3.3/logstash-core
    GUARDIUM_UNIVERSALCONNECTOR_COMMONS_PATH=/path/to/guardium-universalconnector-commons/build/libs
    EOF
    ```
@@ -387,6 +409,9 @@ If you need to build the plugins yourself:
    ```bash
    ./gradlew assemble gem
    ```
+
+   `assemble gem` does not run the unit tests. Run them with `./gradlew test`; the coverage report of JaCoCo
+   is written to `build/reports/jacoco/test/html/index.html`.
 
 4. **Verify Build:**
    ```bash
@@ -523,10 +548,9 @@ Configure the Universal Connector to use the Adabas plugins.
        retryCount => 10
        waitTime => 30
        receiveLength => 32767
-       compression => 0
 
-       # Optional: Metadata REST server URL
-       # restURL => "http://metadata-server:8080"
+       # Optional: directory in which the GFFTs sent by AUD are kept across restarts
+       # metadataPath => "/path/to/adabas-metadata"
      }
    }
    ```
@@ -542,12 +566,17 @@ Configure the Universal Connector to use the Adabas plugins.
    | `brokerService` | Yes      | Service name for audit data    | `service`   |
    | `user`          | Yes      | Authentication username        | `user`      |
    | `token`         | Yes      | Authentication token/password  | `token`     |
-   | `retryInterval` | No       | Retry interval in seconds      | `5`         |
-   | `retryCount`    | No       | Number of retry attempts       | `10`        |
-   | `waitTime`      | No       | Wait time in seconds           | `30`        |
-   | `receiveLength` | No       | Maximum message receive length | `32767`     |
-   | `compression`   | No       | Compression level (0=none)     | `0`         |
-   | `restURL`       | No       | Metadata REST server URL       | `""`        |
+   | `retryInterval` | No       | Seconds between two attempts to reach Broker, and pause after a receive error or a message given back to Broker; at least 1 | `5` |
+   | `retryCount`    | No       | After `retryCount + 1` receive errors in a row the input connects again; every `retryCount + 1`-th failed connection attempt in a row is logged as an error, the others as warnings. The input keeps trying | `10` |
+   | `waitTime`      | No       | Seconds a receive waits for a message before it is repeated; at least 1 | `30` |
+   | `receiveLength` | No       | Receive buffer length in bytes; Broker adjusts it to a longer message | `32767` |
+   | `metadataPath`  | No       | Directory in which the GFFTs sent by AUD are stored (`metadata_*.json`), so that they are known after a restart; empty keeps them in memory only | `""` |
+   | `captureFile`   | No       | File to which every Broker message is appended unchanged, to replay the stream in tests; empty for none | `""` |
+   | `compression`   | No       | Not used; must be from 0 to 9, accepted for existing configurations | `0` |
+   | `restURL`       | No       | Not used any more (AUD sends the GFFT in the message stream); accepted for existing configurations, a warning is logged if set | `""` |
+
+   Numeric parameters may also be given as strings, e.g. `port => "${ADABAS_BROKER_PORT}"`. A value that is no
+   number or outside its range stops the pipeline at its start with an error.
 
 4. **Configure Filter Section:**
 
@@ -562,7 +591,9 @@ Configure the Universal Connector to use the Adabas plugins.
    }
    ```
 
-   **Note:** The `source` parameter should match the field name used by the input plugin (default: `adabas-auditing`).
+   **Note:** The `source` parameter must match the field in which the input plugin passes the audited command (`adabas-auditing`). The default is `adabas-auditing`, so the filter needs no parameters.
+
+   The filter removes the field `source` and sets the Guardium record in the field `GuardRecord`. Events of the input that are no audited command are passed on unchanged with a tag; see [Event Tags](#event-tags).
 
 5. **Review Configuration:**
    - Verify all parameters are correct
@@ -793,13 +824,12 @@ input {
 
     # Connection Tuning
     retryInterval => 5      # Retry every 5 seconds on failure
-    retryCount => 10        # Retry up to 10 times
+    retryCount => 10        # Error after every 11 failed attempts in a row (keeps trying)
     waitTime => 30          # Wait 30 seconds for messages
-    receiveLength => 32767  # Maximum message size
-    compression => 0        # No compression
+    receiveLength => 32767  # Receive buffer length, adjusted by Broker to longer messages
 
-    # Optional: Metadata Server
-    # restURL => "http://metadata-server:8080"
+    # GFFTs sent by AUD, kept across restarts
+    metadataPath => "/path/to/adabas-metadata"
   }
 }
 
@@ -830,27 +860,58 @@ When using the keystore, these environment variables are available:
 | `ADABAS_BROKER_USER`  | Broker authentication username      | `guardium_user`             |
 | `ADABAS_BROKER_TOKEN` | Broker authentication token         | `<secure_token>`            |
 | `ADABAS_BROKER_HOST`  | Broker hostname (optional)          | `adabas-broker.company.com` |
-| `ADABAS_METADATA_URL` | Metadata REST server URL (optional) | `http://metadata:8080`      |
+| `ADABAS_BROKER_PORT`  | Broker port (optional)              | `3000`                      |
+
+The environment variable `REST_PATH` and the metadata REST server of former versions are not needed any more:
+AUD sends the GFFT (file metadata) in the message stream, in front of the audit records of the file.
 
 ### Guardium Record Structure
 
-The filter plugin transforms Adabas audit data into this Guardium structure:
+The input plugin passes every audited command as one event, with its sections (`source`, `general`, `request`,
+`client`, `clientLuw`, `buffers`, `data`, `before`, `fileFields`) in the field `adabas-auditing`. The filter
+plugin maps it to a Guardium record (fields of the command as `<section>.<long name>`; where several are listed,
+the first one with a value is taken):
+
+| Guardium record            | Audited command                                                         |
+| -------------------------- | ----------------------------------------------------------------------- |
+| `dbName`                   | `source.databaseId`, `request.DBID` (Adabas database ID)                |
+| `sessionId`                | `request.CMDID`                                                         |
+| `appUserName`              | `client.TPUSERID`                                                       |
+| `time`                     | `general.TIMESTAMP`, `source.commitTime` (UTC)                          |
+| `accessor.dbUser`          | `client.NATUID`, `client.SECUID`, `clientLuw.USERID`                    |
+| `accessor.osUser`          | `clientLuw.USERID`                                                      |
+| `accessor.serverHostName`  | `client.LPARNAME`                                                       |
+| `accessor.sourceProgram`   | `client.NATPROG`, `clientLuw.PROGRAM-NAME`                              |
+| `accessor.clientHostName`  | `clientLuw.HOST-NAME`, `clientLuw.MACHINE-NAME`                         |
+| `accessor.clientOs`        | `clientLuw.OPERATING-SYSTEM-NAME`                                       |
+| `accessor.serviceName`     | `source.sender`                                                         |
+| sentence `verb`            | `request.CMDCODE` (Adabas command code, e.g. `L3`), `general.COMMAND-TYPE`, else `UNKNOWN` |
+| sentence object (`FILE`)   | `source.fileName`                                                       |
+| sentence `fields`          | Fields of `buffers.FORMATBUFFER`, with their long names from the GFFT   |
+| `exception`                | Only for a response code (`request.RSPCODE`) other than 0               |
+
+The values of the fields (`data`, `before`) are not passed to Guardium. Example of a record (fields without
+value left out):
 
 ```json
 {
-  "sessionId": "mV20eHvvRha2ELTeqJxQJg==",
-  "dbName": "ADABAS-DB-001",
-  "appUserName": "APP_USER",
+  "sessionId": "01000101",
+  "dbName": "17010",
+  "appUserName": "TPUSER",
   "time": {
-    "timestamp": 1705751051070,
-    "minOffsetFromGMT": -240,
+    "timstamp": 1794479258523,
+    "minOffsetFromGMT": 0,
     "minDst": 0
   },
   "accessor": {
-    "dbUser": "NATUID_VALUE",
+    "dbUser": "NATUSER",
+    "serverHostName": "LPAR1",
+    "sourceProgram": "NATPROG1",
+    "clientHostName": "host1",
+    "clientOs": "Linux",
+    "osUser": "luwuser",
+    "serviceName": "AUDIT",
     "serverType": "Adabas",
-    "serverHostName": "LPAR_NAME",
-    "sourceProgram": "NATPROG_NAME",
     "language": "FREE_TEXT",
     "dataType": "CONSTRUCT",
     "dbProtocol": "Adabas native audit"
@@ -859,19 +920,33 @@ The filter plugin transforms Adabas audit data into this Guardium structure:
     "construct": {
       "sentences": [
         {
-          "verb": "READ",
-          "fields": ["FIELD1", "FIELD2", "FIELD3"]
+          "verb": "L3",
+          "objects": [{ "name": "EMPL", "type": "FILE" }],
+          "fields": ["PERSONNEL-ID", "NAME"]
         }
       ]
     }
   },
   "exception": {
     "exceptionTypeId": "SQL_ERROR",
-    "description": "Response Code 3 (0) received.",
-    "sqlString": "READ with ISN 12345"
+    "description": "Response Code 3(0) received.",
+    "sqlString": "L3 with ISN 478"
   }
 }
 ```
+
+### Event Tags
+
+Events of the input plugin that the filter does not map are passed on unchanged, with a tag:
+
+| Tag                                 | Event                                                          |
+| ----------------------------------- | -------------------------------------------------------------- |
+| `_adabasguardium_skip_not_command`  | Status element of the Event Replicator, or a record that is no AUD record (e.g. data of a replicated file) |
+| `_adabasguardium_record_not_parsed` | Audit record the input could not parse, e.g. its GFFT is unknown |
+| `_adabasguardium_parse_error`       | Broker message the input could not parse                       |
+| `_adabasguardium_mapping_error`     | Audited command the filter could not map; the error is logged  |
+
+The filter keeps no state, so the pipeline can run with any number of workers.
 
 ---
 
@@ -916,9 +991,32 @@ The filter plugin transforms Adabas audit data into this Guardium structure:
 
 **Symptoms:**
 
-- Log message: "Failed to connect to broker"
-- Log message: "Connection refused"
+- Log warning: `Broker service <host>:<port> <class>/<server>/<service> cannot be reached (attempt <n>), next attempt in <s>s`
+- Log error: `Broker service ... cannot be reached after <n> attempts, next attempt in <s>s` (every `retryCount + 1` attempts)
+- Log error: `Message cannot be received from Broker service ...`
 - No data flowing to Guardium
+
+The input never stops on its own: it keeps trying every `retryInterval` seconds and resumes when Broker can be
+reached again.
+
+Broker delivers each message at least once. If Logstash stops while a unit of work is not committed at Broker, the input logs
+`Input stops with a unit of work of ... messages not committed at Broker`; Broker sends these messages again after
+the restart, so one audited command can reach Guardium twice.
+
+Two cases lose audit records: the input keeps the state of the parser in memory only, and a message that continues
+a transaction can only be parsed after the message in which the transaction begins.
+
+- **Restart within a transaction:** if AUD spreads a transaction over several Broker messages and Logstash stops
+  after a message of it was committed, the first message after the restart that continues the transaction cannot
+  be parsed. The input logs `AUD message of <n> bytes cannot be parsed` and passes the whole message as one event
+  with `parseError` (the filter tags it `_adabasguardium_parse_error`); the audited commands in it do not reach
+  Guardium.
+- **Backout after a long transaction:** after a backout the input parses the committed messages of the open
+  transaction again, but keeps at most 64 MiB of them. If the transaction is longer, it logs the warning
+  `Transaction continued over more than ... bytes of messages`, and the messages of that transaction that Broker
+  sends again after a backout are passed as `parseError` events in the same way.
+
+The `parseError` event holds the whole message, Base64 encoded, so the commands can be recovered from it.
 
 **Solutions:**
 
@@ -952,9 +1050,9 @@ The filter plugin transforms Adabas audit data into this Guardium structure:
 
 **Symptoms:**
 
-- Log message: "Authentication failed"
-- Log message: "Invalid credentials"
-- Connection established but no data received
+- Log warning or error: `Broker service ... cannot be reached ...`, with the EntireX error of the logon or of the
+  registration of the service
+- No data received
 
 **Solutions:**
 
@@ -1014,22 +1112,35 @@ The filter plugin transforms Adabas audit data into this Guardium structure:
    grdapi tail_universal_connector_log lines=500 | grep -i filter
    ```
 
-3. **Look for Skipped Events:**
-
-   ```bash
-   # Check for skip tags
-   grdapi tail_universal_connector_log lines=500 | grep -i skip
-   ```
+3. **Look for Events That Are Not Mapped:**
+   - Events that are no audited command carry a tag (see [Event Tags](#event-tags)); expected are only status
+     elements and records that are no AUD records (`_adabasguardium_skip_not_command`). Many of the latter mean
+     that the subscription sends the data of replicated files too: they are not audited, check the subscription
+   - `_adabasguardium_record_not_parsed`: the input did not know the GFFT of the record. AUD sends the GFFT in
+     front of the audit records of a file; set `metadataPath` in the input so that the GFFTs are kept across
+     restarts
 
 4. **Verify Source Field:**
    - Ensure filter `source` parameter matches input plugin output
    - Default is `adabas-auditing`
 
-5. **Check for Parsing Errors:**
+5. **Check for Parsing and Mapping Errors:**
+
    ```bash
-   # Look for parsing errors
-   grdapi tail_universal_connector_log lines=500 | grep -i "parse\|error"
+   # Look for parsing errors of the input and mapping errors of the filter
+   grdapi tail_universal_connector_log lines=500 | grep -i "parse\|cannot be mapped\|error"
    ```
+
+   - `AUD message of <n> bytes cannot be parsed`: the URB elements of a Broker message cannot be read (e.g. the
+     message is cut off). The input passes an event with `parseError` and the message, Base64 encoded; the filter
+     tags it `_adabasguardium_parse_error`.
+   - A record whose payload cannot be parsed (e.g. its GFFT is unknown or does not match) is logged as a warning
+     by the parser and passed as an event with `notParsed`; the filter tags it `_adabasguardium_record_not_parsed`.
+     The other records of the message are processed as usual.
+   - `Audited command cannot be mapped`: the filter could not map the command; it tags the event
+     `_adabasguardium_mapping_error`.
+   - Check that the input plugin was built with `replication-binary-parser` **3.1.0 or later**. With older
+     versions one record that cannot be parsed makes the whole Broker message fail.
 
 #### Issue 5: Incomplete or Missing Data Fields
 
@@ -1046,16 +1157,23 @@ The filter plugin transforms Adabas audit data into this Guardium structure:
    - Ensure user context is included in audit events
 
 2. **Review Audit Event Structure:**
-   - Check that CLNT (client) data is present
-   - Verify ACBX (control block) data is included
+   - Check that the client data (section `client`, former CLNT; `clientLuw` for clients on Linux, UNIX and Windows) is audited
+   - Verify the request data (section `request`, former ACBX) and the format buffer (section `buffers`) are audited
+   - See [Guardium Record Structure](#guardium-record-structure) for the fields of the record and where they come from
 
-3. **Check Metadata Configuration:**
-   - If using metadata REST server, verify it's accessible
-   - Check `restURL` parameter is correct
+3. **Check Metadata (GFFT):**
+   - AUD sends the GFFT of a file in front of its audit records; records that come before the GFFT of their file
+     is known cannot be parsed (`notParsed`)
+   - Set `metadataPath` so that the GFFTs are known after a restart of the Universal Connector
+   - `restURL` is not used any more
 
-4. **Review Parser Logic:**
-   - Check filter plugin logs for warnings
-   - Verify all expected fields are being extracted
+4. **Check Field Names:**
+   - The sentence fields have the long names of the GFFT; a field without long name is shown with its short name
+   - Of a field range like `AA-AC` in the format buffer only the first and the last field are shown
+
+5. **Check the Time:**
+   - The filter logs a warning "Audited command without valid time" when a command has neither a valid
+     `TIMESTAMP` nor a commit time; the record then has the current time
 
 #### Issue 6: Performance Issues
 
@@ -1081,21 +1199,11 @@ The filter plugin transforms Adabas audit data into this Guardium structure:
    }
    ```
 
-2. **Enable Compression:**
-
-   ```ruby
-   input {
-     adabas_auditing_input {
-       compression => 1  # Enable compression
-     }
-   }
-   ```
-
-3. **Filter Audit Events at Source:**
+2. **Filter Audit Events at Source:**
    - Configure Adabas to audit only necessary operations
    - Reduce audit detail level if appropriate
 
-4. **Check Guardium Resources:**
+3. **Check Guardium Resources:**
    - Monitor CPU and memory usage
    - Consider adding more collectors for load balancing
 
@@ -1218,8 +1326,12 @@ If you continue to experience issues:
 | **Filter Plugin**          | Component that parses and transforms data                          |
 | **S-TAP**                  | Software Tap - traditional Guardium monitoring agent               |
 | **Guardium Record**        | Standardized data structure for audit events in Guardium           |
-| **ACBX**                   | Adabas Control Block Extended - contains command details           |
-| **CLNT**                   | Client information block in Adabas audit data                      |
+| **AUD**                    | Adabas Auditing Server                                             |
+| **URB**                    | Message format of the Event Replicator, in which AUD sends the audit data |
+| **GFFT**                   | Global Format Field Table - metadata of an audited file (field short and long names), sent by AUD in the message stream |
+| **ACBX**                   | Adabas Control Block Extended - contains command details (section `request`) |
+| **CLNT**                   | Client information block in Adabas audit data (section `client`)   |
+| **replication-binary-parser** | Software AG library that parses the URB format (version 3.1.0 or later) |
 
 ### B. Port Reference
 
@@ -1297,6 +1409,7 @@ filter {
 | Version | Date    | Changes                      |
 | ------- | ------- | ---------------------------- |
 | 1.0     | 2025-01 | Initial implementation guide |
+| 2.0     | 2026-12 | AUD audit data in URB format with GFFT in the message stream (no metadata REST server), `replication-binary-parser` 3.1.0 or later; Java 21, Logstash 9.x, Guardium 12.2.3; new input parameters `metadataPath` and `captureFile`, `restURL` and `compression` no longer used; record mapping and event tags |
 
 ---
 
