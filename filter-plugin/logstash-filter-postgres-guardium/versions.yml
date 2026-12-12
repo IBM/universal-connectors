@@ -9,7 +9,7 @@ dependencies:
   jrubyComplete: 10.0.6.0
   junitJupiter: 5.7.1
   mockitoAll: 2.0.2-beta
-  json: 20231013
+  json: 20260719
   parboiledJava: 1.1.8
   javaxJson: 1.1.4
   guava: 33.7.2-jre

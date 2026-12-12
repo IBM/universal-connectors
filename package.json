@@ -44,6 +44,7 @@
     "brace-expansion": "1.1.22",
     "websocket-driver": "0.8.3",
     "websocket-extensions": "0.3.0",
-    "open": "11.0.4"
+    "open": "11.0.4",
+    "serialize-javascript": "7.1.5"
   }
 }
