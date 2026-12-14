@@ -61,6 +61,7 @@ public class Parser extends CustomParser {
   private static final Pattern dbUserPattern = Pattern.compile(USER_REGEX);
   private static final Pattern errorPattern = Pattern.compile(ERROR_REGEX);
   private static final Pattern fatalErrorPattern = Pattern.compile(FATAL_ERROR_REGEX);
+  private static final Pattern logNameProjectPattern = Pattern.compile("^projects/([^/]+)/logs/");
 
   public Parser(ParserFactory.ParserType parserType) {
     super(parserType);
@@ -210,7 +211,22 @@ public class Parser extends CustomParser {
 
   @Override
   protected String getServerHostName(String payload) {
-    return NOT_AVAILABLE;
+    String projectId = null;
+    String logName = getValue(payload, Constants.LOG_NAME);
+    if (logName != null) {
+      Matcher logNameMatcher = logNameProjectPattern.matcher(logName);
+      if (logNameMatcher.find()) {
+        projectId = logNameMatcher.group(1);
+      }
+    }
+    if (projectId == null || projectId.isEmpty()) {
+      projectId = getValue(payload, Constants.PROJECT_ID);
+    }
+    if (projectId == null || projectId.isEmpty()) {
+      return NOT_AVAILABLE;
+    }
+    logger.debug("Parsed projectId as serverHostName: {}", projectId);
+    return projectId;
   }
 
   @Override

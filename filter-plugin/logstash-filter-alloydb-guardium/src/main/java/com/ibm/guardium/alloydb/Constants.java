@@ -7,6 +7,8 @@ public class Constants {
   static final String NOT_AVAILABLE = "N.A.";
   static final String IP = "ip";
   static final String DB_NAME = "db_name";
+  static final String PROJECT_ID = "project_id";
+  static final String LOG_NAME = "log_name";
   static final String DB_USER = "db_user";
   static final String PORT = "port";
   static final String SQL_STATEMENT = "sqlStatement";
