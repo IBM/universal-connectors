@@ -7,6 +7,8 @@ public class ConfigurationGenerator {
         + "  \"text_payload\": \"/\\\"textPayload\\\"\",\n"
         + "  \"exception_type_id\": \"/\\\"severity\\\"\",\n"
         + "  \"db_name\": \"/\\\"protoPayload\\\"/\\\"request\\\"/\\\"database\\\"\",\n"
+        + "  \"log_name\": \"/\\\"logName\\\"\",\n"
+        + "  \"project_id\": \"/\\\"labels\\\"/\\\"CONSUMER_PROJECT\\\"\",\n"
         + "  \"db_user\": \"/\\\"protoPayload\\\"/\\\"authenticationInfo\\\"/\\\"principalEmail\\\"\",\n"
         + "  \"parsing_type\": \"CUSTOM_PARSER\",\n"
         + "  \"client_ip\": \"/\\\"protoPayload\\\"/\\\"requestMetadata\\\"/\\\"callerIp\\\"\",\n"
