@@ -54,6 +54,7 @@ class ParserTest {
     assertEquals("postgres", record.getAccessor().getDbUser());
     assertEquals("ALLOYDB", record.getAccessor().getServerType());
     assertEquals("alloydb_postgresql", record.getAccessor().getServiceName());
+    assertEquals("project-name", record.getAccessor().getServerHostName());
     assertEquals(
         "Time{timstamp=1746472244336, minOffsetFromGMT=0, minDst=0}", record.getTime().toString());
     assertNull(record.getException());
