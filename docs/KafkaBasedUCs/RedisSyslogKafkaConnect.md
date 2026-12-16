@@ -8,7 +8,7 @@ databases through rsyslog forwarding by using Kafka Connect.
 * Environments: On-prem
 * Supported inputs: Kafka connect Syslog 2.0
 * Supported Guardium versions:
-    * Guardium Data Protection: Appliance bundle 12.2.4 or later
+    * Guardium Data Protection: Appliance bundle 12.2 or later
 * Tested DB version: Redis on-prem 8.2.1, Containerized Redis Enterprise 8.2.0-78
 
 Kafka-connect is a framework for streaming data between Apache Kafka and other systems.
@@ -223,11 +223,56 @@ To forward Redis Enterprise audit logs to Guardium through Kafka, configure rsys
    systemctl status rsyslog
    ```
 
+## Redis-specific audit attributes in Guardium
+
+Guardium does not have dedicated fields for the Redis-specific audit attributes. To make them visible, the parser
+appends them as a compact JSON suffix to the **Full SQL** text of each record. Any Guardium report or query that
+shows **Full SQL** (for example, the Full SQL column of a custom report) displays them.
+
+| Attribute   | Source                                                                                                          |
+|-------------|-----------------------------------------------------------------------------------------------------------------|
+| `status`    | The `status` field of the current event.                                                                        |
+| `bdb_uid`   | The `bdb_uid` field of the current event.                                                                       |
+| `identity`  | The `identity` field of the `auth` event on the same connection.                                                |
+| `group`     | The `group` field of the `auth` event on the same connection (present for LDAP-mapped users).                   |
+| `acl-rules` | The `acl-rules` field of the `auth` event on the same connection.                                               |
+
+Redis sends `identity`, `group` and `acl-rules` only on `auth` events. The parser remembers them for the lifetime of
+the connection (until `close_conn`) and appends them to every later event on that connection. Attributes that are
+not available are omitted from the suffix.
+
+Examples of the **Full SQL** column:
+
+```
+get test_audit_key {"status":9,"bdb_uid":"1","identity":"user:default","acl-rules":"allkeys +@all allchannels"}
+AUTH {"status":8,"bdb_uid":"18","identity":"ldap_mapping:12","group":"app_ro_group","acl-rules":"+@read +INFO ~app:*"}
+DISCONNECT {"bdb_uid":"1","identity":"user:default","acl-rules":"allkeys +@all allchannels"}
+```
+
+Notes:
+
+* The `CONNECT` record is logged by Redis before authentication, so it carries only `bdb_uid`.
+* `DISCONNECT` records do not carry `status`, because Redis does not send it on `close_conn`.
+* Guardium groups identical statements. Because the suffix is part of the statement text, the same command that is
+  run under a different identity or ACL is reported as a separate statement.
+* To find activity for a specific group or identity, filter the report on **Full SQL** with a *like* condition, for
+  example `%"group":"app_ro_group"%`.
+
+### DB User Name
+
+The **DB User Name** is taken from the `username` field of the event. If the event has none, the name cached from
+the `auth` event on the same connection is used. If neither is available, the value is `DEFAULT`. Redis LDAP
+authentication events carry `identity` and `group` but no `username`, so those sessions are reported as `DEFAULT`;
+use the `identity` and `group` values in **Full SQL** to tell them apart.
+
 ## Limitations
 
-1. The universal connector can be installed on multiple Managed Units (MUs) for high availability.
+1. The universal connector can be installed on multiple Managed Units (MUs) for high availability, 
 
 2. See the [Testing a Connection](#testing-a-connection) section for test connection limitations and expected behaviour.
+
+3. The Redis-specific audit attributes are available only as text in **Full SQL**, not as separate report columns.
+   See [Redis-specific audit attributes in Guardium](#redis-specific-audit-attributes-in-guardium).
 
 ## Configuring Guardium
 
@@ -347,16 +392,6 @@ An installed profile can be uninstalled or reinstalled if needed.
    ls -la /var/log/redis_audit.log
    ```
 
-#### SELinux blocks the syslog port
-
-If SELinux is enforcing and logs are still not forwarded, allow the syslog port and restart rsyslog:
-
-```bash
-semanage port -a -t syslogd_port_t -p tcp <PORT>
-semanage port -l | grep syslogd_port_t  # <PORT> should now be listed
-systemctl restart rsyslog
-```
-
 #### Redis Enterprise audit logs are not being generated
 
 1. Verify that audit logging is enabled:
@@ -375,3 +410,13 @@ systemctl restart rsyslog
    ```bash
    netstat -tuln | grep <port number>
    ```
+
+#### SELinux blocks the syslog port
+
+If SELinux is enforcing and logs are still not forwarded, allow the syslog port and restart rsyslog:
+
+```bash
+semanage port -a -t syslogd_port_t -p tcp <PORT>
+semanage port -l | grep syslogd_port_t  # <PORT> should now be listed
+systemctl restart rsyslog
+```
