@@ -1,4 +1,4 @@
-# Redis Enterprise Source Connector
+# Configuring Redis Enterprise datasource profiles for Kafka Connect plug-ins
 
 This connector enables IBM Guardium Data Protection (GDP) to monitor and collect audit logs from Redis Enterprise
 databases through rsyslog forwarding by using Kafka Connect.
