@@ -121,7 +121,11 @@ DELETE FROM DBC.DBQLSqlTbl WHERE (DATE '2021-12-16' - cast(collecttimestamp as D
 
 • The **Client HostName** field cannot be mapped with TeradataDB audit logs.
 
-• In case of EC2 guardium instance, Teradata traffic took more time (25-30 min) to populate data in full sql Report.
+• For **Teradata on-premises** and **Teradata VCL (AWS and Azure)**, Teradata traffic takes an approximate 10-15 minutes to populate data in the full SQL report. 
+
+• In case of EC2 guardium instance, Teradata traffic took more time (25-30 min) to populate data in full sql Report. 
+
+• For **VCL**, additionally change the `schedule` in [teradataJDBC.conf](./TeradataOverJdbcPackage/teradataJDBC.conf) from 1 minute (`"*/1 * * * *"`) to 10 seconds (`"*/10 * * * * *"`). With a 1-minute interval, queries from internal users are not visible on Guardium because the data is moved from the VCL audit tables before the connector can poll it. With a 10-second interval, these queries become visible, but data loss might be observed. On VCL, the purge process for the audit log tables must be configured so that the data is retained long enough for the connector to poll it. Please note that these configuration changes need to be done on the Teradata side.
 
 • This plug-in supports queries that are approximately 32,000 characters long. When the count of characters in a query exceed the given count, the remaining part of the query is stored in other rows. This is why the SQLTextInfo column of the table DBC.DBQLSqlTbl has more than one row per QueryID.
 
