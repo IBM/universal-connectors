@@ -92,6 +92,7 @@ Follow [Enabling the audit logs](README.md#1-enabling-the-audit-logs) in the mai
 • Source Program is not part of the SingleStore logs.  
 • Client IP can only be retrieved in login / logout actions.  
 • Queries with SQL errors are included in the `Full SQL` report and are not displayed in `SQL Errors`.  
+• Queries that are syntactically incorrect are not displayed in the `Full SQL` report or the `SQL Errors` report.  
 • The server IP is the address of the host that sends the syslog message over TCP. If the message passes through NAT or a load balancer, the server IP is not the address of the database. If it cannot be determined, the server IP is reported as `0.0.0.0`. The TCP input must have `dns_reverse_lookup_enabled => false`, as in [singleStoreSyslog.conf](./singleStoreSyslog.conf). Otherwise the sender is reported by its DNS name, which is not a valid IP address, and the server IP is reported as `0.0.0.0`.  
 • rsyslog escapes the new lines of a multi-line SQL statement, and the SingleStore audit log ends each wrapped line with a backslash, so the new line arrives as `\\n` (or `#012`). The filter replaces these sequences with a space. A backslash followed by `n` that is written inside the SQL statement itself looks the same after the escaping, so it is also replaced with a space.  
 • `$MaxMessageSize 64k` limits the size of a message. A longer SQL statement is truncated by rsyslog.
