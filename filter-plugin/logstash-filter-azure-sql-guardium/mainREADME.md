@@ -4,6 +4,6 @@
 
 [SqlOverEventHub](./README.md)
 
-## Follow this link to set up and use Azure SQL Universal Connector over Azure Eventhub Connect
+## Follow this link to set up and use Azure SQL Universal Connector over JDBC Connect
 
-[SqlOverConnectEventHub](../../docs/KafkaBasedUCs/AzureMsSQLJDBCKafkaConnect.md)
+[SqlOverJDBCConnect](../../docs/KafkaBasedUCs/AzureMsSQLJDBCKafkaConnect.md)
