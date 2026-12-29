@@ -1,0 +1,14 @@
+{
+	"name": "Guardium_DSQL_filter",
+	"alias": "DSQL",
+	"type": "filter",
+	"pipeline_type": "pull",
+	"plugin_version": "1.0.0",
+	"datasourceTypes": [{"type": "Amazon Aurora DSQL", "supportedVersions": [""]}],
+	"supported_input_plugins": ["S3_input"],
+	"developer": "IBM",
+	"license": "Apache2.0",
+	"description": "Parses Amazon Aurora DSQL audit records into Guardium.",
+	"configuration_notes": "",
+	"documentation_path": "https://github.com/IBM/universal-connectors/blob/main/filter-plugin/logstash-filter-dsql-aws-guardium/README.md"
+}
